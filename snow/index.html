@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172b29">
+<title>Covered in snow · 标日学习室</title>
+<link rel="stylesheet" href="../style.css">
+<script src="../vendor/pdf-lib/dist/pdf-lib.min.js" defer></script>
+<script type="module" src="../app.mjs"></script>
+</head>
+<body>
+<header class="top"><div class="frame top-inner">
+  <a class="brand" href="./"><span class="flake" aria-hidden="true">❄</span> Covered in snow</a>
+  <div class="snow-actions"><a class="top-button" href="../">知识库首页</a><button id="manage" class="top-button">管理课本</button></div>
+</div></header>
+<section class="hero">
+  <div class="snow" aria-hidden="true"></div>
+  <div class="frame hero-content">
+    <p class="kicker">日本語の勉強部屋</p>
+    <h1>Covered in <i>snow</i></h1>
+    <p>新版中日交流标准日本语 · 初级第二版</p>
+  </div>
+</section>
+<main class="frame layout">
+  <aside class="directory" aria-label="课程目录">
+    <div class="directory-heading"><h2>课程目录</h2><span>共 48 课</span></div>
+    <div class="segmented" id="volumes" aria-label="选择册别">
+      <button data-volume="0">初级上册</button><button data-volume="1">初级下册</button>
+    </div>
+    <nav id="units" aria-label="单元与课程"></nav>
+  </aside>
+  <article class="lesson" id="lesson">
+    <div class="lesson-heading">
+      <div><p id="crumb" class="kicker"></p><h2 id="lesson-title" lang="ja"></h2></div>
+      <div class="step"><button id="previous-lesson" aria-label="上一课" title="上一课">上一课</button><button id="next-lesson" aria-label="下一课" title="下一课">下一课</button></div>
+    </div>
+    <div class="tabs" aria-label="课程资料">
+      <button data-tab="book">课本 PDF</button><button data-tab="shadow">视频跟读</button><button data-tab="listen">同步练习音频</button><button data-tab="answer">练习答案</button>
+    </div>
+    <section id="book" class="panel">
+      <div id="no-book" class="empty">
+        <div class="paper-icon" aria-hidden="true"><i></i><i></i><i></i></div>
+        <h3 id="empty-title"></h3>
+        <p id="empty-copy">导入整册 PDF 后，可阅读、做荧光笔标注并导出。<br>文件和标注会自动保存在当前浏览器。</p>
+        <div class="actions"><button id="import-current" class="primary">导入课本 PDF</button><button id="demo" class="secondary">试用标注</button></div>
+      </div>
+      <div id="reader" hidden>
+        <div class="toolbar">
+          <div class="tool-group" aria-label="荧光笔颜色">
+            <span class="tool-label">荧光笔</span>
+            <button class="swatch yellow" data-color="yellow" aria-label="黄色"></button><button class="swatch green" data-color="green" aria-label="绿色"></button><button class="swatch pink" data-color="pink" aria-label="粉色"></button>
+            <button id="undo" class="secondary">撤销本页标注</button>
+          </div>
+          <button id="download" class="primary">下载标注版</button>
+        </div>
+        <div class="pagebar">
+          <button id="prev-page" class="secondary">上一页</button>
+          <label>第 <input id="page-no" type="number" min="1" aria-label="PDF 页码"> 页 <span id="page-total"></span></label>
+          <button id="next-page" class="secondary">下一页</button>
+          <button id="pin" class="secondary">设为本课首页</button>
+        </div>
+        <p class="reader-note" id="reader-note"></p>
+        <div class="paper-scroll" id="paper-scroll"><div id="paper"><canvas id="pdf"></canvas><div id="marks"></div></div></div>
+        <div class="reader-footer"><span id="saved" role="status"></span><span>在页面上拖动以标注</span></div>
+      </div>
+    </section>
+    <section id="media" class="panel media" hidden></section>
+    <p class="message" id="message" role="status"></p>
+  </article>
+</main>
+<dialog id="library">
+  <div class="dialog-heading"><h2>管理课本</h2><form method="dialog"><button class="secondary">关闭</button></form></div>
+  <p>PDF 只储存在当前浏览器。若课本含可识别的章节书签，导入时会自动匹配。也可以翻到对应页，点击「设为本课首页」。</p>
+  <div id="library-list"></div>
+  <p><a href="https://www.pep.com.cn/products/jc/dwhytsh/201711/t20171107_1920490.shtml" target="_blank" rel="noopener">查看人教社教材与配套电子书</a></p>
+</dialog>
+<dialog id="link-dialog">
+  <div class="dialog-heading"><h2>设置本课答案视频</h2><form method="dialog"><button class="secondary">关闭</button></form></div>
+  <form id="link-form">
+    <label>哔哩哔哩视频链接 <input id="link-value" type="url" required placeholder="https://www.bilibili.com/video/BV…/?p=1"></label>
+    <p id="link-error" role="alert"></p>
+    <div class="actions"><button class="primary" type="submit">保存并打开</button><button class="secondary" id="remove-link" type="button">移除链接</button></div>
+  </form>
+</dialog>
+<input id="file-input" type="file" hidden accept=".pdf,application/pdf">
+</body>
+</html>
+
+
