@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#172b29"><title>覆雪</title>
+<meta name="theme-color" content="#172b29"><title>小灯的知识库</title>
 <link rel="stylesheet" href="library.css"><script type="module" src="library.mjs"></script>
 </head><body>
 <div class="workspace">
   <aside class="sidebar">
-    <a class="wordmark" href="./"><span aria-hidden="true">▦</span> 覆雪</a>
+    <a class="wordmark" href="./"><span aria-hidden="true">▦</span> 小灯的知识库</a>
     <nav aria-label="知识库导航">
       <button class="nav-item" id="all" aria-current="page"><span aria-hidden="true">▤</span> 全部内容</button>
       <div class="nav-heading"><h2>知识模块</h2><button class="icon" id="add-module" aria-label="新建模块" title="新建模块">+</button></div>
@@ -17,13 +17,13 @@
     <button id="sync-open" class="nav-item sync-nav" type="button"><span aria-hidden="true">↻</span> 云同步</button>
   </aside>
   <main>
-    <div class="topbar"><span id="trail">覆雪 / 全部内容</span>
+    <div class="topbar"><span id="trail">小灯的知识库 / 全部内容</span>
       <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索标题、正文或标签" aria-label="搜索知识库"></label>
     </div>
     <div class="content">
       <section id="home-cover" class="home-cover" aria-labelledby="cover-title">
         <img class="cover-photo" src="images/covered-snow.jpg" width="1280" height="1706" alt="">
-        <div class="cover-copy"><h2 id="cover-title">覆雪</h2><p>个人知识库</p></div>
+        <div class="cover-copy"><h2 id="cover-title">小灯的知识库</h2></div>
       </section>
       <header class="heading">
         <div><h1 id="view-title">全部内容</h1><p id="view-description">记录笔记、收藏网页，把相关内容放进同一个模块。</p></div>
@@ -162,7 +162,7 @@
 <dialog id="sync-dialog">
   <div class="dialog-header"><h2>云同步</h2><button type="button" class="icon close" aria-label="关闭">×</button></div>
   <form id="sync-connect">
-    <p>用你的 GitHub 仓库访问令牌连接覆雪。每台电脑都可以连接同一个私有资料仓库。</p>
+    <p>用你的 GitHub 仓库访问令牌连接小灯的知识库。每台电脑都可以连接同一个私有资料仓库。</p>
     <p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">创建 GitHub 访问令牌</a>。选择 <code>covered-snow-data</code> 单个仓库，并给 <strong>Contents</strong> 设置 <strong>Read and write</strong>。</p>
     <label>GitHub 访问令牌<input id="sync-token" type="password" autocomplete="off" spellcheck="false" required placeholder="github_pat_…"></label>
     <div class="dialog-footer"><button type="submit" class="primary">连接并同步</button></div>
@@ -173,7 +173,7 @@
   </section>
   <p id="sync-message" role="status"></p>
   <section id="sync-conflict" hidden>
-    <p>请选择要保留的一份。覆雪不会自动覆盖其中任何一份。</p>
+    <p>请选择要保留的一份。小灯的知识库不会自动覆盖其中任何一份。</p>
     <div class="button-row">
       <button class="secondary" id="sync-upload" type="button">以这台电脑为准</button>
       <button class="secondary" id="sync-download" type="button">以云端资料为准</button>

@@ -147,7 +147,7 @@ function render() {
   el("module-list").replaceChildren(...moduleList());
   renderModuleTabs(module);
   el("home-cover").hidden = Boolean(module);
-  el("trail").textContent = "覆雪 / " + name;
+  el("trail").textContent = "小灯的知识库 / " + name;
   el("view-title").textContent = name;
   el("view-description").textContent = module ? module.description : "记录笔记、收藏网页，把相关内容放进同一个模块。";
   el("view-description").hidden = !el("view-description").textContent;

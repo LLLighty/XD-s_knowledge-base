@@ -40,7 +40,7 @@ export function github(token) {
   async function head() {
     const repo = await request("");
     if (!repo.private || repo.full_name.toLowerCase() !== "lllighty/covered-snow-data") {
-      throw new Error("同步只允许使用覆雪的私有仓库。");
+      throw new Error("同步只允许使用小灯的知识库的私有仓库。");
     }
     const branch = repo.default_branch.split("/").map(encodeURIComponent).join("/");
     const ref = await request("/git/ref/heads/" + branch);
@@ -80,7 +80,7 @@ export function github(token) {
     await writeBlob(local.bytes, local.sha);
     entries.push({ path:manifestPath, mode:"100644", type:"blob", sha:local.sha });
     const tree = await request("/git/trees", "POST", { base_tree:remote.tree, tree:entries });
-    const commit = await request("/git/commits", "POST", { message:"Sync 覆雪 library", tree:tree.sha, parents:[remote.commit] });
+    const commit = await request("/git/commits", "POST", { message:"Sync 小灯的知识库 library", tree:tree.sha, parents:[remote.commit] });
     try {
       await request("/git/refs/heads/" + remote.branch, "PATCH", { sha:commit.sha, force:false });
     } catch (error) {
