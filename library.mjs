@@ -1,6 +1,8 @@
 import * as storage from "./library-store.mjs";
 import { allowedImages, cleanTags, webUrl, matches, noteFromFile, orderedModules, toRectangle } from "./library-core.mjs";
 import { installModuleOrdering } from "./module-order.mjs";
+import { connectNoteEditor } from "./note-editor.mjs";
+import { clearImageUrls, renderNote } from "./note-document.mjs";
 
 const legacyLesson = location.hash.match(/^#lesson-\d{1,2}$/);
 if (legacyLesson) location.replace("./snow/" + legacyLesson[0]);
@@ -22,6 +24,8 @@ const say = (text, id = "status") => { el(id).textContent = text; };
 const timestamp = () => Date.now();
 const uid = () => crypto.randomUUID();
 const date = new Intl.DateTimeFormat("zh-CN", { year:"numeric", month:"short", day:"numeric" });
+const noteEditor = connectNoteEditor();
+const noteViewUrls = [];
 const filter = { module:"", tab:null, kind:"all", tag:"", query:"" };
 const all = { modules:[], entries:[] };
 let editingModule = null;
@@ -275,8 +279,12 @@ function showEditor(kind, item) {
   el("entry-name").value = item?.name ?? "";
   el("entry-name").placeholder = isMedia ? "留空时使用文件名" : isLink ? "留空时使用网页域名" : "输入笔记标题";
   el("entry-tags").value = item?.tags.join("，") ?? "";
-  el("entry-body").value = item?.body ?? "";
-  el("body-label").textContent = kind === "note" ? "正文" : "备注";
+  const isNote = kind === "note";
+  el("entry-dialog").classList.toggle("document-dialog",isNote);
+  el("entry-plain-field").hidden = isNote;
+  el("entry-body").value = isNote ? "" : item?.body ?? "";
+  el("note-editor").hidden = !isNote;
+  if (isNote) noteEditor.open(item);
   el("entry-module").replaceChildren(new Option("未分类", ""), ...all.modules.map(module => new Option(module.name, module.id)));
   el("entry-module").value = item?.module ?? filter.module;
   setEntryTabs(item ? item.tab : filter.tab);
@@ -304,8 +312,13 @@ async function viewEntry(id) {
   el("detail-meta").textContent = [module?.name ?? "未分类", tab?.name, date.format(item.updated)].filter(Boolean).join(" · ");
   el("detail-title").textContent = item.name;
   el("detail-tags").replaceChildren(...item.tags.map(tag => tagButton(tag, true)));
-  el("detail-text").textContent = item.body;
-  el("detail-text").hidden = !item.body;
+  const isNote = item.kind === "note";
+  el("detail-dialog").classList.toggle("document-dialog",isNote);
+  const text = el("detail-text");
+  text.classList.toggle("note-prose",isNote);
+  if (isNote) renderNote(text,item,noteViewUrls);
+  else { clearImageUrls(noteViewUrls); text.textContent = item.body; }
+  text.hidden = !item.body && !item.noteHtml;
   showEntryMedia(item);
   const isLink = item.kind === "link";
   const link = el("visit-url");
@@ -612,10 +625,11 @@ el("entry-form").addEventListener("submit", event => {
     const name = (el("entry-name").value.trim() || url?.hostname || fileName || "").slice(0,180);
     if (!name) throw new Error("请输入标题。");
     const id = editingEntry?.id ?? uid();
+    const content = entryKind === "note" ? noteEditor.value() : { body:el("entry-body").value };
     await storage.saveEntries([{
       id, kind:entryKind, name, url:url?.href ?? "", module:el("entry-module").value,
-      tab:el("entry-tab").value, body:el("entry-body").value, tags:cleanTags(el("entry-tags").value),
-      updated:timestamp(), ...attachment
+      tab:el("entry-tab").value, tags:cleanTags(el("entry-tags").value),
+      updated:timestamp(), ...content, ...attachment
     }]);
     el("entry-dialog").close();
     await refresh();
@@ -633,7 +647,12 @@ el("delete-entry").addEventListener("click", async () => {
     say("已删除内容。");
   } catch (error) { say(error.message); }
 });
-el("detail-dialog").addEventListener("close", () => { activeEntry = null; showEntryMedia(null); });
+el("entry-dialog").addEventListener("close", () => noteEditor.reset());
+el("detail-dialog").addEventListener("close", () => {
+  activeEntry = null;
+  showEntryMedia(null);
+  clearImageUrls(noteViewUrls);
+});
 
 el("capture").addEventListener("click", captureTab);
 el("upload-snapshot").addEventListener("click", () => el("snapshot-file").click());

@@ -56,7 +56,11 @@ export async function pack(data) {
     return {...record,file:await encode(file)};
   }
   const images = await Promise.all(data.library.snapshots.map(encodeRecord));
-  const entries = await Promise.all(data.library.entries.map(item => item.kind === "media" ? encodeRecord(item) : item));
+  const entries = await Promise.all(data.library.entries.map(async item => {
+    if (item.kind === "media") return encodeRecord(item);
+    if (item.kind === "note" && item.noteImages) return {...item,noteImages:await Promise.all(item.noteImages.map(encodeRecord))};
+    return item;
+  }));
   const books = await Promise.all(data.books.map(async item => {
     if (!item) return null;
     const {bytes,...record} = item;
@@ -73,6 +77,7 @@ export function referencedChunks(manifest) {
   const files = [
     ...manifest.library.snapshots.map(item => item.file),
     ...manifest.library.entries.filter(item => item.kind === "media").map(item => item.file),
+    ...manifest.library.entries.flatMap(item => (item.noteImages ?? []).map(image => image.file)),
     ...manifest.books.filter(Boolean).map(item => item.file)
   ];
   const hashes = new Set();
@@ -97,6 +102,9 @@ export function validateManifest(data) {
   const validTabs = tabs => Array.isArray(tabs) && tabs.every(tab => id(tab) && typeof tab.name === "string") &&
     new Set(tabs.map(tab => tab.id)).size === tabs.length;
   const linkIds = new Set(data.library.entries.filter(item => item?.kind === "link").map(item => item.id));
+  const validNoteImages = list => Array.isArray(list) &&
+    list.every(image => id(image) && typeof image.name === "string" && allowedImages.has(image.file?.type)) &&
+    new Set(list.map(image => image.id)).size === list.length;
   const webUrl = value => {
     try { return typeof value === "string" && ["https:","http:"].includes(new URL(value).protocol); }
     catch { return false; }
@@ -108,6 +116,8 @@ export function validateManifest(data) {
           Number.isFinite(item.updated) && Array.isArray(item.tags) && item.tags.every(tag => typeof tag === "string") &&
           typeof item.module === "string" && (!item.module || modules.has(item.module)) &&
           (item.tab === undefined || item.tab === "" || typeof item.tab === "string" && modules.get(item.module)?.tabs?.some(tab => tab.id === item.tab)) &&
+          (item.kind !== "note" ? item.noteImages === undefined : item.noteImages === undefined || validNoteImages(item.noteImages)) &&
+          (item.kind !== "note" || item.noteHtml === undefined || typeof item.noteHtml === "string") &&
           (item.kind === "note" || item.kind === "link" && webUrl(item.url) ||
            item.kind === "media" && typeof item.fileName === "string" &&
              (item.file?.type === "application/pdf" || allowedImages.has(item.file?.type)))) ||
@@ -147,7 +157,14 @@ export async function unpack(manifest, fetchChunk) {
     return {...record,file:await decode(file)};
   }
   for (const item of manifest.library.snapshots) library.snapshots.push(await decodeRecord(item));
-  for (const item of manifest.library.entries) library.entries.push(item.kind === "media" ? await decodeRecord(item) : item);
+  for (const item of manifest.library.entries) {
+    if (item.kind === "media") library.entries.push(await decodeRecord(item));
+    else if (item.kind === "note" && item.noteImages) {
+      const images = [];
+      for (const image of item.noteImages) images.push(await decodeRecord(image));
+      library.entries.push({...item,noteImages:images});
+    } else library.entries.push(item);
+  }
   const books = [];
   for (const book of manifest.books) {
     if (!book) { books.push(null); continue; }
