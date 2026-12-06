@@ -84,7 +84,7 @@ function render() {
     if (item.id === filter.module) node.setAttribute("aria-current", "page");
     return node;
   }));
-  el("trail").textContent = "知识库 / " + name;
+  el("trail").textContent = "覆雪 / " + name;
   el("view-title").textContent = name;
   el("view-description").textContent = module ? module.description : "记录笔记、收藏网页，把相关内容放进同一个模块。";
   el("view-description").hidden = !el("view-description").textContent;

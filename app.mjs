@@ -453,7 +453,7 @@ el("demo").addEventListener("click", async () => {
   try {
     const bytes = await makeDemo();
     if (number === lesson && tab === "book" && !books[volumeOf(lesson)]) {
-      demo = { bytes, id: "demo-v1", name: "Covered in snow - Demo.pdf", starts: {} };
+      demo = { bytes, id: "demo-v1", name: "雪間日本語 - 标注示例.pdf", starts: {} };
       showBook();
     }
   } catch (error) {

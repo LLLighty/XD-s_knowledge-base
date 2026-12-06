@@ -100,7 +100,7 @@ export async function makeDemo() {
     ["Taking a walk", "Sanpo / A walk", ["Kouen made arukimasu.  /  I walk to the park.", "Shiroi yuki ga kirei desu.  /  The white snow is pretty."]]
   ]) {
     const page = doc.addPage([520, 350]);
-    page.drawText("COVERED IN SNOW  /  ANNOTATION DEMO", { x: 42, y: 300, font, size: 10, color: ink });
+    page.drawText("YUKIMA JAPANESE  /  ANNOTATION DEMO", { x: 42, y: 300, font, size: 10, color: ink });
     page.drawText(title, { x: 42, y: 244, font: heading, size: 34, color: ink });
     page.drawText(subtitle, { x: 42, y: 211, font, size: 12, color: ink });
     lines.forEach((line, i) => page.drawText(line, { x: 42, y: 158 - i * 34, font, size: 13, color: ink }));
