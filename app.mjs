@@ -1,6 +1,6 @@
 import { volumes, units, lessons, volumeOf, mediaFor, afeiLessonMedia, parseBilibili } from "./course.mjs?v=afei-parts-2";
 import { getBook, putBook, openPdf, findLessonPages, makeDemo, colors, exportMarkedPdf } from "./pdf.mjs";
-import { connectLessonNotes } from "./lesson-notes.mjs?v=study-workspace-1";
+import { connectLessonNotes } from "./lesson-notes.mjs?v=study-pin-1";
 import { completedDate, completionChanged, toggleLessonCompleted } from "./study-progress.mjs?v=study-workspace-1";
 
 const el = id => document.getElementById(id);

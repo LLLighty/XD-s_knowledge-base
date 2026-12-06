@@ -1,16 +1,21 @@
 import { mountNoteEditor } from "./note-editor-markup.mjs?v=study-workspace-1";
-import { connectNoteEditor } from "./note-editor.mjs?v=study-workspace-1";
+import { connectNoteEditor } from "./note-editor.mjs?v=study-pin-1";
+import { connectNotePin } from "./lesson-note-pin.mjs?v=study-pin-1";
 import { getEntry, saveLessonNote } from "./library-store.mjs?v=study-workspace-1";
 
 const get = id => document.getElementById(id);
 
 export function connectLessonNotes() {
   mountNoteEditor(get("note-editor-mount"));
+  const card = get("lesson-notes");
+  const title = get("lesson-notes-title");
   const panel = get("note-editor");
   const button = get("lesson-note-save");
   const status = get("lesson-note-status");
   const pending = new Map();
   let visible = false;
+  let inPage = false;
+  let selected = 0;
   let active = null;
   let dirty = false;
   let timer;
@@ -62,7 +67,9 @@ export function connectLessonNotes() {
   }
 
   async function select(number, show) {
-    visible = show;
+    selected = number;
+    inPage = show;
+    visible = show || pin.isPinned();
     if (active?.number === number) return;
     const request = ++sequence;
     const saved = flush();
@@ -70,7 +77,7 @@ export function connectLessonNotes() {
     panel.hidden = true;
     button.disabled = true;
     editor.reset();
-    if (!show) return;
+    if (!visible) return;
     report("正在读取笔记…");
     const id = "snow-lesson-note-" + number;
     const name = number ? "雪間日本語 · 第 " + number + " 课笔记" : "雪間日本語 · 入门单元笔记";
@@ -81,7 +88,7 @@ export function connectLessonNotes() {
       if (request !== sequence || !visible) return;
       const draft = pending.get(number);
       active = { number,id,name };
-      get("lesson-notes-title").textContent = number ? "第 " + number + " 课笔记" : "入门单元笔记";
+      title.textContent = number ? "第 " + number + " 课笔记" : "入门单元笔记";
       panel.hidden = false;
       editor.open(draft?.content ?? record);
       button.disabled = !draft;
@@ -91,8 +98,22 @@ export function connectLessonNotes() {
     }
   }
 
+  const pin = connectNotePin({
+    panel:card,
+    button:get("lesson-note-pin"),
+    placeholder:get("lesson-pin-placeholder"),
+    returnButton:get("lesson-note-return"),
+    status:get("lesson-pin-status"),
+    linkDialog:get("note-link-dialog"),
+    onMove(pinned) {
+      editor.followDocument();
+      void select(selected,inPage);
+      if (!pinned) void flush();
+    }
+  });
+
   button.addEventListener("click", () => void flush());
-  document.addEventListener("keydown", event => {
+  card.addEventListener("keydown", event => {
     if (visible && active && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
       event.preventDefault();
       void flush();

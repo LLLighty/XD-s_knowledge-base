@@ -14,15 +14,21 @@ export function connectNoteEditor({
   const toolbar = panel.querySelector(".note-toolbar");
   const linkDialog = byId("note-link-dialog");
   const imageInput = byId("note-image-file");
+  const messageNode = byId("note-editor-status");
+  const linkText = byId("note-link-text");
+  const linkUrl = byId("note-link-url");
+  const linkError = byId("note-link-error");
+  const linkForm = byId("note-link-form");
+  let selectionDocument = null;
   const imageUrls = [];
   let assets = [];
   let caret = null;
   let generation = 0;
 
-  function message(text) { byId("note-editor-status").textContent = text; }
+  function message(text) { messageNode.textContent = text; }
 
   function currentRange() {
-    const selection = window.getSelection();
+    const selection = root.ownerDocument.getSelection();
     return selection?.rangeCount && root.contains(selection.getRangeAt(0).commonAncestorContainer)
       ? selection.getRangeAt(0) : null;
   }
@@ -44,7 +50,7 @@ export function connectNoteEditor({
       toolbar.querySelectorAll("[data-note-command]").forEach(button => {
         const command = button.dataset.noteCommand;
         if (command === "undo" || command === "redo") return;
-        button.setAttribute("aria-pressed",String(document.queryCommandState(command)));
+        button.setAttribute("aria-pressed",String(root.ownerDocument.queryCommandState(command)));
       });
     }
     root.classList.toggle("is-empty", !root.textContent.trim() && !root.querySelector("figure,table,hr,[data-note-task]"));
@@ -58,16 +64,16 @@ export function connectNoteEditor({
   function focusRange() {
     const saved = caret;
     root.focus({preventScroll:true});
-    const range = saved && root.contains(saved.commonAncestorContainer) ? saved : document.createRange();
+    const range = saved && root.contains(saved.commonAncestorContainer) ? saved : root.ownerDocument.createRange();
     if (range !== saved) { range.selectNodeContents(root); range.collapse(false); }
-    const selection = window.getSelection();
+    const selection = root.ownerDocument.getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
   }
 
   function command(name, value = null) {
     focusRange();
-    document.execCommand(name,false,value);
+    root.ownerDocument.execCommand(name,false,value);
     changed();
   }
 
@@ -114,11 +120,11 @@ export function connectNoteEditor({
     } else if (action === "image") {
       imageInput.click();
     } else if (action === "link") {
-      byId("note-link-text").value = caret?.toString() ?? "";
-      byId("note-link-url").value = "";
-      byId("note-link-error").textContent = "";
+      linkText.value = caret?.toString() ?? "";
+      linkUrl.value = "";
+      linkError.textContent = "";
       linkDialog.showModal();
-      byId("note-link-url").focus();
+      linkUrl.focus();
     } else if (action === "rule") {
       insert(document.createElement("hr"),"<p><br></p>");
     } else if (action === "row" || action === "column") addCellLine(action);
@@ -140,7 +146,16 @@ export function connectNoteEditor({
       changed();
     }
   });
-  document.addEventListener("selectionchange", () => { if (!panel.hidden && isActive()) track(); });
+  function selectionChange() {
+    if (!panel.hidden && isActive()) track();
+  }
+  function followDocument() {
+    selectionDocument?.removeEventListener("selectionchange",selectionChange);
+    selectionDocument = root.ownerDocument;
+    caret = null;
+    selectionDocument.addEventListener("selectionchange",selectionChange);
+  }
+  followDocument();
   root.addEventListener("input",changed);
   linkDialog.querySelector(".note-link-close").addEventListener("click",() => linkDialog.close());
   format.addEventListener("change",() => command("formatBlock",format.value));
@@ -167,21 +182,21 @@ export function connectNoteEditor({
     const next = cells[cells.indexOf(cell)+(event.shiftKey ? -1 : 1)];
     if (!next) return;
     event.preventDefault();
-    const range = document.createRange();
+    const range = root.ownerDocument.createRange();
     range.selectNodeContents(next);
     range.collapse(true);
     caret = range;
     focusRange();
   });
-  byId("note-link-form").addEventListener("submit",event => {
+  linkForm.addEventListener("submit",event => {
     event.preventDefault();
-    const url = webUrl(byId("note-link-url").value);
-    if (!url) { byId("note-link-error").textContent = "请输入 HTTP 或 HTTPS 地址。"; return; }
+    const url = webUrl(linkUrl.value);
+    if (!url) { linkError.textContent = "请输入 HTTP 或 HTTPS 地址。"; return; }
     const link = document.createElement("a");
     link.href = url.href;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = byId("note-link-text").value.trim() || url.hostname;
+    link.textContent = linkText.value.trim() || url.hostname;
     linkDialog.close();
     insert(link,"&nbsp;");
   });
@@ -234,5 +249,5 @@ export function connectNoteEditor({
     return { body:text, noteHtml:doc.innerHTML, noteImages:assets.filter(image => imageIds.has(image.id)) };
   }
 
-  return { open, reset, value };
+  return { open, reset, value, followDocument };
 }

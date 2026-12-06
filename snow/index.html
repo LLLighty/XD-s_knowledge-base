@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172b29">
 <title>雪間日本語 · 标日学习室</title>
-<link rel="stylesheet" href="../style.css?v=study-workspace-1">
+<link rel="stylesheet" href="../style.css?v=study-pin-1">
 <link rel="stylesheet" href="../note-editor.css?v=study-workspace-1">
 <script src="../vendor/pdf-lib/dist/pdf-lib.min.js" defer></script>
-<script type="module" src="../app.mjs?v=study-workspace-1"></script>
+<script type="module" src="../app.mjs?v=study-pin-1"></script>
 </head>
 <body>
 <header class="top"><div class="frame top-inner">
@@ -75,10 +75,20 @@
       <aside id="lesson-notes" class="panel lesson-notes" aria-labelledby="lesson-notes-title">
         <div class="lesson-notes-title">
           <h3 id="lesson-notes-title">本课笔记</h3>
-          <button type="button" id="lesson-note-save" class="secondary" disabled>保存笔记</button>
+          <div class="lesson-note-actions">
+            <button type="button" id="lesson-note-save" class="secondary" disabled>保存</button>
+            <button type="button" id="lesson-note-pin" class="note-pin" aria-label="置顶笔记" aria-pressed="false" title="置顶笔记">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 3.5l5 5-2.1 1.2-2.4 4.9.4 2.5-1 1-3.8-3.8-5.5 5.5 1-2.6 3.4-3.4-3.8-3.8 1-1 2.5.4 4.9-2.4z"/></svg>
+            </button>
+          </div>
         </div>
         <p id="lesson-note-status" class="lesson-note-status" role="status">正在读取笔记…</p>
+        <p id="lesson-pin-status" class="lesson-pin-status" role="status"></p>
         <div id="note-editor-mount"></div>
+      </aside>
+      <aside id="lesson-pin-placeholder" class="panel lesson-pin-placeholder" hidden>
+        <p>笔记正在置顶小窗中</p>
+        <button type="button" id="lesson-note-return" class="secondary">收回笔记</button>
       </aside>
     </div>
     <p class="message" id="message" role="status"></p>
