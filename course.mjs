@@ -23,7 +23,32 @@ export function volumeOf(lesson) {
   return lesson > 24 ? 1 : 0;
 }
 
+// Vocabulary parts in the creator's beginner playlist. Each is immediately followed by the grammar part.
+const vocabularyPages = [
+  10, 12, 14, 16, 19, 21, 23, 25, 27, 29, 31, 33,
+  35, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58,
+  60, 62, 64, 66, 68, 70, 72, 74, 77, 79, 81, 83,
+  85, 87, 89, 91, 93, 95, 97, 99, 101, 103, 105, 107
+];
+
+const grammarSupplements = {
+  5: { page: 18, label: "动词三分类" },
+  14: { page: 37, label: "动词变形：て形、た形" },
+  33: { page: 76, label: "自动词和他动词" }
+};
+
 export function mediaFor(tab, lesson) {
+  if (tab === "vocabulary" || tab === "grammar") {
+    const vocabularyPage = vocabularyPages[lesson - 1];
+    if (!vocabularyPage) return null;
+    const grammar = tab === "grammar";
+    return {
+      bvid: "BV1Bp4y1D747",
+      page: vocabularyPage + Number(grammar),
+      author: "教日语的阿飞老师",
+      supplement: grammar ? grammarSupplements[lesson] : undefined
+    };
+  }
   if (tab === "shadow") return { bvid: "BV1L8411Y7JA", page: lesson, author: "圆圆的日语教室" };
   if (tab === "listen") {
     const index = (lesson - 1) % 24;
@@ -33,6 +58,7 @@ export function mediaFor(tab, lesson) {
       author: "杨saisai · 第二版同步练习录音与原文"
     };
   }
+  if (tab !== "answer") return null;
   if (lesson <= 30) return { bvid: "BV1hG41177PS", page: lesson, author: "天空树-skytree" };
   const bvid = answers[lesson - 31];
   return bvid ? { bvid, page: 1 } : null;

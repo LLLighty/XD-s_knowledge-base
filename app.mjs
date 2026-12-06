@@ -132,7 +132,7 @@ function videoLink(item) {
 }
 
 function renderMedia() {
-  const titles = { shadow: "视频跟读", listen: "同步练习音频", answer: "同步练习答案讲解" };
+  const titles = { vocabulary: "单词", grammar: "语法", shadow: "视频跟读", listen: "同步练习音频", answer: "同步练习答案讲解" };
   const heading = (lesson ? "第 " + lesson + " 课" : "入门单元") + " · " + titles[tab];
   const panel = el("media");
   panel.replaceChildren(create("h3", heading));
@@ -146,21 +146,46 @@ function renderMedia() {
   if (item) {
     if (item.author) panel.append(create("p", item.author));
     const video = create("iframe");
-    const params = new URLSearchParams({ bvid: item.bvid, page: item.page, p: item.page, autoplay: "0", danmaku: "0" });
-    video.title = heading;
-    video.src = "https://player.bilibili.com/player.html?" + params;
+    const open = externalLink("在 B 站打开", videoLink(item));
+    function playPart(page, label) {
+      const params = new URLSearchParams({ bvid: item.bvid, page, p: page, autoplay: "0", danmaku: "0" });
+      video.title = label ? heading + " · " + label : heading;
+      video.src = "https://player.bilibili.com/player.html?" + params;
+      open.href = videoLink({ ...item, page });
+    }
+    playPart(item.page);
     video.allow = "autoplay; fullscreen; picture-in-picture";
     video.allowFullscreen = true;
     video.referrerPolicy = "strict-origin-when-cross-origin";
     panel.append(video);
-    actions.append(externalLink("在 B 站打开", videoLink(item)));
+    actions.append(open);
+    if (item.supplement) {
+      const parts = create("div", "", "grammar-parts");
+      parts.setAttribute("aria-label", "语法视频分集");
+      const choices = [
+        { page: item.page, label: "本课语法" },
+        { page: item.supplement.page, label: item.supplement.label }
+      ];
+      for (const part of choices) {
+        const button = create("button", part.label, "secondary");
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(part.page === item.page));
+        button.addEventListener("click", () => {
+          if (button.getAttribute("aria-pressed") === "true") return;
+          nodes("button", parts).forEach(choice => choice.setAttribute("aria-pressed", String(choice === button)));
+          playPart(part.page, part.label);
+        });
+        parts.append(button);
+      }
+      panel.insertBefore(parts, video);
+    }
     if (!lesson) actions.append(externalLink("在 B 站看第 2 部分", videoLink({ ...item, page: 2 })));
-  } else if (lesson) {
+  } else if (lesson && tab === "answer") {
     panel.append(create("p", "这节课暂缺对应的答案视频。可以粘贴 B 站视频链接，保存后在这里播放。"));
     const query = "新标日 第二版 初级 同步练习 第" + lesson + "课 答案讲解";
     actions.append(externalLink("在 B 站查找", "https://search.bilibili.com/all?keyword=" + encodeURIComponent(query)));
   } else {
-    panel.append(create("p", "逐课同步练习从第 1 课开始。"));
+    panel.append(create("p", lesson ? "本课暂无对应视频。" : (tab === "vocabulary" || tab === "grammar" ? "逐课单词和语法视频从第 1 课开始。" : "逐课同步练习从第 1 课开始。")));
   }
   if (tab === "answer" && lesson) {
     const edit = create("button", item ? "更换答案视频" : "添加答案视频", "secondary");

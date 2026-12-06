@@ -97,3 +97,7 @@ dialog p,.library-row span{color:var(--muted);overflow-wrap:anywhere}
 
 .snow-actions{display:flex;gap:7px;align-items:center}.snow-actions a{text-decoration:none}.snow-actions .top-button{white-space:nowrap}@media(max-width:420px){.snow-actions .top-button{padding:5px 6px;font-size:.8rem}.brand{font-size:1.06rem;gap:6px}}
 @media(max-width:370px){.top-inner{height:auto;min-height:55px;padding-block:6px;flex-wrap:wrap;gap:4px}.snow-actions{margin-left:auto}}
+
+.grammar-parts{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.grammar-parts button[aria-pressed=true]{background:#e2efe6;border-color:#8cad99;color:#244b3b;font-weight:700}
+@media(max-width:650px){.tabs{flex-wrap:wrap;column-gap:14px;row-gap:0}}
