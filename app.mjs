@@ -1,5 +1,7 @@
 import { volumes, units, lessons, volumeOf, mediaFor, afeiLessonMedia, parseBilibili } from "./course.mjs?v=afei-parts-2";
 import { getBook, putBook, openPdf, findLessonPages, makeDemo, colors, exportMarkedPdf } from "./pdf.mjs";
+import { connectLessonNotes } from "./lesson-notes.mjs?v=study-workspace-1";
+import { completedDate, completionChanged, toggleLessonCompleted } from "./study-progress.mjs?v=study-workspace-1";
 
 const el = id => document.getElementById(id);
 const nodes = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -25,6 +27,7 @@ function write(name, value) {
 
 const message = value => { el("message").textContent = value; };
 const books = [null, null];
+const lessonNotes = connectLessonNotes();
 const openUnits = new Set();
 let lesson = 1;
 let tab = "book";
@@ -77,6 +80,13 @@ function renderDirectory() {
     const title = create("span", label);
     if (number) title.lang = "ja";
     link.append(title);
+    const completed = completedDate(number);
+    if (number && completed) {
+      const mark = create("span", "✓", "lesson-check");
+      mark.setAttribute("aria-label","已完成");
+      mark.title = "完成于 " + completed;
+      link.append(mark);
+    }
     link.addEventListener("click", event => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       event.preventDefault();
@@ -108,6 +118,22 @@ function renderHeading() {
   el("lesson-title").textContent = lesson ? lessons[lesson - 1] : "日本語の発音";
   el("previous-lesson").disabled = lesson === 0;
   el("next-lesson").disabled = lesson === lessons.length;
+  renderCompletion();
+}
+
+function renderCompletion() {
+  el("lesson-completion").hidden = lesson === 0;
+  const date = completedDate(lesson);
+  const button = el("lesson-complete");
+  button.textContent = date ? "取消完成" : "标记完成";
+  button.setAttribute("aria-pressed",String(Boolean(date)));
+  const status = el("lesson-completion-status");
+  status.replaceChildren();
+  if (date) {
+    const time = create("time", date);
+    time.dateTime = date;
+    status.append(document.createTextNode("完成于 "),time);
+  } else status.textContent = "尚未完成";
 }
 
 function selectTab(value) {
@@ -116,7 +142,8 @@ function selectTab(value) {
     button.setAttribute("aria-pressed", button.dataset.tab === tab);
   }
   el("book").hidden = tab !== "book";
-  el("media").hidden = tab === "book";
+  el("video-workspace").hidden = tab === "book";
+  void lessonNotes.select(lesson,tab !== "book");
   message("");
   if (tab === "book") {
     el("media").replaceChildren();
@@ -449,6 +476,16 @@ async function download() {
   }
 }
 
+el("lesson-complete").addEventListener("click", () => {
+  try {
+    toggleLessonCompleted(lesson);
+    renderCompletion();
+    renderDirectory();
+  } catch { message("无法保存课程完成记录。"); }
+});
+window.addEventListener("storage",event => {
+  if (completionChanged(event)) { renderCompletion(); renderDirectory(); }
+});
 window.addEventListener("hashchange", () => {
   demo = null;
   loadRoute();

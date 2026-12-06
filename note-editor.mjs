@@ -3,7 +3,10 @@ import { cleanNote, clearImageUrls, imageBlock, mountImages, noteText, plainNote
 
 const byId = id => document.getElementById(id);
 
-export function connectNoteEditor() {
+export function connectNoteEditor({
+  isActive = () => byId("entry-dialog").open,
+  onChange = () => {}
+} = {}) {
   const panel = byId("note-editor");
   const root = byId("note-content");
   const format = byId("note-format");
@@ -47,6 +50,11 @@ export function connectNoteEditor() {
     root.classList.toggle("is-empty", !root.textContent.trim() && !root.querySelector("figure,table,hr,[data-note-task]"));
   }
 
+  function changed() {
+    track();
+    onChange();
+  }
+
   function focusRange() {
     const saved = caret;
     root.focus({preventScroll:true});
@@ -60,7 +68,7 @@ export function connectNoteEditor() {
   function command(name, value = null) {
     focusRange();
     document.execCommand(name,false,value);
-    track();
+    changed();
   }
 
   function insert(element, after = "") {
@@ -93,7 +101,7 @@ export function connectNoteEditor() {
       for (const line of table.rows) blank(line.insertCell(Math.min(line.cells.length,cell.cellIndex+1)));
     }
     focusRange();
-    track();
+    changed();
   }
 
   function block(action) {
@@ -129,10 +137,12 @@ export function connectNoteEditor() {
       task.dataset.noteTask = checked ? "1" : "0";
       tool.textContent = checked ? "☑" : "☐";
       tool.setAttribute("aria-pressed",String(checked));
+      changed();
     }
   });
-  document.addEventListener("selectionchange", () => { if (!panel.hidden && byId("entry-dialog").open) track(); });
-  root.addEventListener("input",track);
+  document.addEventListener("selectionchange", () => { if (!panel.hidden && isActive()) track(); });
+  root.addEventListener("input",changed);
+  linkDialog.querySelector(".note-link-close").addEventListener("click",() => linkDialog.close());
   format.addEventListener("change",() => command("formatBlock",format.value));
   root.addEventListener("paste",event => {
     event.preventDefault();
@@ -187,7 +197,7 @@ export function connectNoteEditor() {
     const point = caret?.cloneRange();
     const bitmap = await createImageBitmap(file).catch(() => null);
     bitmap?.close();
-    if (request !== generation || !byId("entry-dialog").open) return;
+    if (request !== generation || !isActive()) return;
     if (!bitmap) { message("无法读取这张图片。"); return; }
     const image = { id:crypto.randomUUID(), name:file.name || "笔记图片", file };
     assets.push(image);

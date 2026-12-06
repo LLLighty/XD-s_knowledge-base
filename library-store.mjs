@@ -202,3 +202,25 @@ export function restoreLibrary(data) {
     }
   });
 }
+
+export function getEntry(id) {
+  return transaction(["entries"],"readonly",(store,finish) => {
+    const request = store("entries").get(id);
+    request.onsuccess = () => finish(request.result);
+  });
+}
+
+export function saveLessonNote(id, name, content) {
+  return transaction(["entries"],"readwrite",(store,finish,abort) => {
+    const table = store("entries");
+    const request = table.get(id);
+    request.onsuccess = () => {
+      const previous = request.result;
+      if (previous && previous.kind !== "note") return abort("同名记录不是笔记，请刷新后重试。");
+      const defaults = {id,name,kind:"note",module:"",tab:"",tags:[],url:""};
+      const updated = {...(previous ?? defaults),...content,updated:Date.now()};
+      table.put(updated);
+      finish(updated);
+    };
+  });
+}

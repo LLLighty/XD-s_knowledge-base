@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172b29">
 <title>雪間日本語 · 标日学习室</title>
-<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../style.css?v=study-workspace-1">
+<link rel="stylesheet" href="../note-editor.css?v=study-workspace-1">
 <script src="../vendor/pdf-lib/dist/pdf-lib.min.js" defer></script>
-<script type="module" src="../app.mjs?v=afei-parts-2"></script>
+<script type="module" src="../app.mjs?v=study-workspace-1"></script>
 </head>
 <body>
 <header class="top"><div class="frame top-inner">
@@ -34,6 +35,10 @@
     <div class="lesson-heading">
       <div><p id="crumb" class="kicker"></p><h2 id="lesson-title" lang="ja"></h2></div>
       <div class="step"><button id="previous-lesson" aria-label="上一课" title="上一课">上一课</button><button id="next-lesson" aria-label="下一课" title="下一课">下一课</button></div>
+    </div>
+    <div class="lesson-completion" id="lesson-completion" hidden>
+      <button class="secondary" type="button" id="lesson-complete" aria-pressed="false">标记完成</button>
+      <span id="lesson-completion-status" role="status">尚未完成</span>
     </div>
     <div class="tabs" aria-label="课程资料">
       <button data-tab="book">课本 PDF</button><button data-tab="vocabulary">单词</button><button data-tab="grammar">语法</button><button data-tab="shadow">视频跟读</button><button data-tab="listen">同步练习音频</button><button data-tab="answer">练习答案</button>
@@ -65,7 +70,17 @@
         <div class="reader-footer"><span id="saved" role="status"></span><span>在页面上拖动以标注</span></div>
       </div>
     </section>
-    <section id="media" class="panel media" hidden></section>
+    <div id="video-workspace" class="video-workspace" hidden>
+      <section id="media" class="panel media"></section>
+      <aside id="lesson-notes" class="panel lesson-notes" aria-labelledby="lesson-notes-title">
+        <div class="lesson-notes-title">
+          <h3 id="lesson-notes-title">本课笔记</h3>
+          <button type="button" id="lesson-note-save" class="secondary" disabled>保存笔记</button>
+        </div>
+        <p id="lesson-note-status" class="lesson-note-status" role="status">正在读取笔记…</p>
+        <div id="note-editor-mount"></div>
+      </aside>
+    </div>
     <p class="message" id="message" role="status"></p>
   </article>
 </main>

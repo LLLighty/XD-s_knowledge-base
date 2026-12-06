@@ -101,3 +101,27 @@ dialog p,.library-row span{color:var(--muted);overflow-wrap:anywhere}
 .grammar-parts{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
 .grammar-parts button[aria-pressed=true]{background:#e2efe6;border-color:#8cad99;color:#244b3b;font-weight:700}
 @media(max-width:650px){.tabs{flex-wrap:wrap;column-gap:14px;row-gap:0}}
+
+.lesson-completion{display:flex;align-items:center;gap:9px;margin:1px 0 8px}
+.lesson-completion button[aria-pressed=true]{background:#e2efe6;border-color:#a6c2af;color:#244b3b}
+#lesson-completion-status,.lesson-note-status{font-size:.875rem;color:var(--muted)}
+.lesson-link .lesson-check{margin-left:auto;color:#2c6550;font-size:.875rem}
+.video-workspace{display:grid;grid-template-columns:minmax(0,1.44fr) minmax(0,1fr);align-items:start;gap:14px}
+.video-workspace>.panel{min-width:0}
+.lesson-notes{padding:13px}
+.lesson-notes-title{display:flex;justify-content:space-between;align-items:center;gap:7px}
+.lesson-notes-title h3{margin:0;font-size:1.05rem}
+.lesson-note-status{margin:6px 0 0;min-height:1.4em}
+.lesson-notes #note-editor{margin-top:10px}
+.lesson-notes .note-toolbar{padding:6px;gap:5px}
+.lesson-notes .note-tools button{padding-inline:4px}
+.lesson-notes .note-content{min-height:228px;padding:12px}
+#note-link-dialog .dialog-header,#note-link-dialog .dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+#note-link-dialog .dialog-footer{justify-content:flex-end;margin:12px 0 0}
+#note-link-dialog h2{font-size:1.15rem;margin:0}
+#note-link-dialog label{display:block;margin:10px 0 0;font-size:.9rem}
+#note-link-dialog input{display:block;width:100%;margin-top:4px;padding:6px 8px;border:1px solid var(--line);border-radius:6px}
+.note-link-close{padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:white}
+#note-link-error{color:#903829;font-size:.875rem;margin:6px 0 0}
+#note-link-error:empty{display:none}
+@media(max-width:1000px){.video-workspace{grid-template-columns:minmax(0,1fr)}}

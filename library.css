@@ -31,47 +31,6 @@ dialog{width:min(520px,calc(100% - 24px));padding:22px;border:1px solid var(--li
 @media(max-width:690px){.sidebar #module-list{display:grid;grid-template-columns:minmax(0,1fr);width:100%}.module-row .nav-item{width:100%}.module-row .module-grip{height:36px}.sidebar .nav-heading{padding-left:4px}}
 @media(max-width:380px){.segmented button{min-width:0;padding-inline:8px}.module-tabs{gap:6px}.module-tabs .secondary{padding-inline:9px}}
 
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-dialog.document-dialog{width:min(990px,calc(100% - 24px))}
-#note-editor{margin-top:18px;border:1px solid var(--line);border-radius:9px;background:white;max-width:100%;min-width:0}
-.note-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:8px 9px;background:#f4f8f3;border-bottom:1px solid var(--line);border-radius:9px 9px 0 0}
-.note-toolbar .note-format-label{margin:0}
-.note-toolbar select{width:7.5rem;margin:0;padding:5px 8px;font-size:.875rem}
-.note-tools{display:flex;align-items:center;flex-wrap:wrap;gap:2px;padding-left:5px;border-left:1px solid var(--line)}
-.note-tools button{border:1px solid transparent;background:none;border-radius:5px;font-size:.875rem;min-width:30px;min-height:31px;padding:3px 7px;color:var(--ink)}
-.note-tools button:hover,.note-tools button[aria-pressed=true]{background:#e6f0e7;border-color:#d2e0d3}
-.note-table-tools{padding:3px 10px;background:#f8faf7;border-bottom:1px solid var(--line)}
-.note-table-tools button{min-height:30px}
-.note-content{min-height:285px;max-height:55vh;padding:22px 24px;outline:0;overflow:auto}
-.note-content:focus-visible{outline:0;box-shadow:inset 0 0 0 2px #98bda7}
-.note-content.is-empty::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none;float:left;height:0}
-#note-editor-status:empty{display:none}
-#note-editor-status:not(:empty){padding:0 14px}
-.note-prose{font:1rem/1.7 system-ui,"Microsoft YaHei",sans-serif;overflow-wrap:anywhere;white-space:normal}
-#detail-text.note-prose{white-space:normal;overflow:auto;margin:18px 0}
-.note-prose > :first-child{margin-top:0}.note-prose > :last-child{margin-bottom:0}
-.note-prose p,.note-prose ul,.note-prose ol{margin:0 0 .7em}
-.note-prose ul,.note-prose ol{padding-inline-start:1.45em}
-.note-prose h2,.note-prose h3,.note-prose h4{margin:1.05em 0 .42em;font-weight:750;line-height:1.32;color:#1f4738}
-.note-prose h2{font-size:1.65rem}.note-prose h3{font-size:1.35rem}.note-prose h4{font-size:1.13rem}
-.note-prose blockquote{border-left:3px solid #8db29d;margin:.8em 0;padding:6px 12px;background:#f4f8f3;color:#3e5c4e}
-.note-prose pre{font: .9rem/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;background:#edf2ee;border-radius:7px;padding:10px 13px}
-.note-prose hr{border:0;border-top:1px solid #cfddd3;margin:1em 0}
-.note-prose a{color:#276649}
-.note-prose table{border-collapse:collapse;margin:.7em 0;min-width:min(100%,300px)}
-.note-prose td,.note-prose th{border:1px solid #d3dfd5;min-width:70px;padding:5px 9px}
-.note-prose th{background:#edf3ec}
-.note-prose figure{margin:1em 0;text-align:center}
-.note-image-box img{display:block;max-width:100%;max-height:62vh;object-fit:contain;margin:auto;border-radius:7px}
-.note-prose figcaption{padding-top:4px;font-size:.875rem;color:var(--muted)}
-.note-content figcaption:empty:before{content:"添加图片说明";opacity:.75}
-.note-prose [data-note-task]{display:flex;align-items:baseline;gap:.4em;margin:.2em 0}
-.note-prose [data-note-task-text]{min-width:8ch;flex:1}
-.note-prose [data-note-task="1"] [data-note-task-text]{text-decoration:line-through;color:var(--muted)}
-.note-task-marker{color:#32664d;border:0;background:none;padding:0 3px;font:1.03rem system-ui}
-.note-task-marker:disabled{opacity:1}
-@media(max-width:650px){.note-content{padding:15px 12px}.note-toolbar{gap:5px}.note-tools{padding-left:3px}.note-tools button{padding-inline:4px}}
-
 .document-dialog .entry-title-field input{font-size:1.2rem;font-weight:700;padding:9px 11px}
 
 .home-cover{position:relative;isolation:isolate;display:flex;align-items:center;min-height:clamp(220px,25vw,320px);margin-bottom:clamp(28px,4vw,50px);overflow:hidden;border:1px solid #28433b;border-radius:12px;background:#142b27;color:#f8f9f4}
@@ -81,3 +40,14 @@ dialog.document-dialog{width:min(990px,calc(100% - 24px))}
 .cover-copy::before{content:"";display:block;width:30px;height:1px;margin-bottom:15px;background:#d5b587}
 .cover-copy h2{margin:0;color:#f2f2ea;font:500 clamp(1.9rem,3.35vw,2.8rem)/1.24 "Noto Serif CJK SC","Songti SC","Noto Serif SC",SimSun,serif;letter-spacing:.075em;text-wrap:balance;text-shadow:0 2px 10px #0b191783}
 @media(max-width:690px){.home-cover{min-height:216px;margin-bottom:24px}.cover-photo{width:100%;object-position:center 50%}.home-cover::after{background:linear-gradient(92deg,#142b27ed,#142b2780 48%,#10241f22 100%),linear-gradient(0deg,#10241f61,transparent 62%)}.cover-copy::before{width:23px;margin-bottom:11px}.cover-copy h2{font-size:clamp(1.55rem,5.1vw,2.05rem);letter-spacing:.06em}}
+
+.study-progress{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 18px;align-items:center;margin:0 0 29px;padding:16px 18px;border:1px solid var(--line);border-radius:10px;background:#f9fbf8}
+.study-progress-head{display:contents}
+.study-progress-head h2{margin:0;font-size:1rem;font-weight:720}
+.study-progress-head p{margin:2px 0 0;color:var(--muted);font-size:.875rem}
+#study-progress-percent{color:var(--green);font-size:1.45rem;font-weight:720;line-height:1.1;font-variant-numeric:tabular-nums;justify-self:end}
+#study-progress-bar{display:block;appearance:none;width:100%;height:8px;border:0;border-radius:99px;overflow:hidden;background:#e3ece3}
+#study-progress-bar::-webkit-progress-bar{background:#e3ece3}
+#study-progress-bar::-webkit-progress-value{background:#568d73;border-radius:99px}
+#study-progress-bar::-moz-progress-bar{background:#568d73;border-radius:99px}
+.study-progress-link{font-size:.875rem;font-weight:650;color:var(--green);text-underline-offset:.22em;white-space:nowrap}

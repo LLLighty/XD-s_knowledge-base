@@ -4,7 +4,7 @@ import { allowedImages } from "./library-core.mjs";
 
 const encoder = new TextEncoder();
 const chunksSize = 4 * 1024 * 1024;
-const prefsKey = /^covered-snow:(?:marks:|start:|answer-)/;
+const prefsKey = /^covered-snow:(?:marks:|start:|answer-|completed-)/;
 
 export function toBase64(bytes) {
   let text = "";
