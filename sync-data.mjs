@@ -1,5 +1,6 @@
 import { librarySnapshot, restoreLibrary } from "./library-store.mjs";
 import { readBookSnapshot, restoreBookSnapshot } from "./pdf.mjs";
+import { allowedImages } from "./library-core.mjs";
 
 const encoder = new TextEncoder();
 const chunksSize = 4 * 1024 * 1024;
@@ -51,13 +52,17 @@ export async function pack(data) {
     return { type:file.type, size:file.size, hashes };
   }
 
-  const images = await Promise.all(data.library.snapshots.map(async ({file,...record}) => ({...record, file:await encode(file)})));
+  async function encodeRecord({file,...record}) {
+    return {...record,file:await encode(file)};
+  }
+  const images = await Promise.all(data.library.snapshots.map(encodeRecord));
+  const entries = await Promise.all(data.library.entries.map(item => item.kind === "media" ? encodeRecord(item) : item));
   const books = await Promise.all(data.books.map(async item => {
     if (!item) return null;
     const {bytes,...record} = item;
     return {...record, file:await encode(new Blob([bytes], { type:"application/pdf" }))};
   }));
-  const manifest = { version:1, library:{modules:data.library.modules,entries:data.library.entries,snapshots:images},books,prefs:data.prefs };
+  const manifest = { version:1, library:{modules:data.library.modules,entries,snapshots:images},books,prefs:data.prefs };
   const bytes = encoder.encode(JSON.stringify(manifest));
   if (bytes.length > 32 * 1024 * 1024) throw new Error("知识库文字记录超过同步容量。");
   const empty = !data.library.modules.length && !data.library.entries.length && !images.length && !books.some(Boolean) && !data.prefs.length;
@@ -65,7 +70,11 @@ export async function pack(data) {
 }
 
 export function referencedChunks(manifest) {
-  const files = [...manifest.library.snapshots.map(item => item.file), ...manifest.books.filter(Boolean).map(item => item.file)];
+  const files = [
+    ...manifest.library.snapshots.map(item => item.file),
+    ...manifest.library.entries.filter(item => item.kind === "media").map(item => item.file),
+    ...manifest.books.filter(Boolean).map(item => item.file)
+  ];
   const hashes = new Set();
   for (const file of files) {
     if (!Number.isSafeInteger(file.size) || file.size < 0 || typeof file.type !== "string" ||
@@ -84,17 +93,24 @@ export function validateManifest(data) {
     throw new Error("云端资料版本无法读取。");
   }
   const id = item => item && typeof item.id === "string";
-  const moduleIds = new Set(data.library.modules.map(item => item?.id));
+  const modules = new Map(data.library.modules.map(item => [item?.id,item]));
+  const validTabs = tabs => Array.isArray(tabs) && tabs.every(tab => id(tab) && typeof tab.name === "string") &&
+    new Set(tabs.map(tab => tab.id)).size === tabs.length;
   const linkIds = new Set(data.library.entries.filter(item => item?.kind === "link").map(item => item.id));
   const webUrl = value => {
     try { return typeof value === "string" && ["https:","http:"].includes(new URL(value).protocol); }
     catch { return false; }
   };
-  if (!data.library.modules.every(item => id(item) && typeof item.name === "string" && typeof item.description === "string") ||
+  if (!data.library.modules.every(item => id(item) && typeof item.name === "string" && typeof item.description === "string" &&
+          (item.position === undefined || Number.isSafeInteger(item.position) && item.position >= 0) &&
+          (item.tabs === undefined || validTabs(item.tabs))) ||
       !data.library.entries.every(item => id(item) && typeof item.name === "string" && typeof item.body === "string" &&
           Number.isFinite(item.updated) && Array.isArray(item.tags) && item.tags.every(tag => typeof tag === "string") &&
-          typeof item.module === "string" && (!item.module || moduleIds.has(item.module)) &&
-          (item.kind === "note" || item.kind === "link" && webUrl(item.url))) ||
+          typeof item.module === "string" && (!item.module || modules.has(item.module)) &&
+          (item.tab === undefined || item.tab === "" || typeof item.tab === "string" && modules.get(item.module)?.tabs?.some(tab => tab.id === item.tab)) &&
+          (item.kind === "note" || item.kind === "link" && webUrl(item.url) ||
+           item.kind === "media" && typeof item.fileName === "string" &&
+             (item.file?.type === "application/pdf" || allowedImages.has(item.file?.type)))) ||
       !data.library.snapshots.every(item => id(item) && typeof item.name === "string" && webUrl(item.url) &&
           linkIds.has(item.entry) && Number.isFinite(item.created) && Array.isArray(item.marks)) ||
       !data.books.every(book => book === null || id(book) && typeof book.name === "string" && book.starts && book.file?.type === "application/pdf") ||
@@ -126,8 +142,12 @@ export async function unpack(manifest, fetchChunk) {
     return blob;
   }
 
-  const library = {...manifest.library, snapshots:[]};
-  for (const {file,...record} of manifest.library.snapshots) library.snapshots.push({...record, file:await decode(file)});
+  const library = {...manifest.library, entries:[], snapshots:[]};
+  async function decodeRecord({file,...record}) {
+    return {...record,file:await decode(file)};
+  }
+  for (const item of manifest.library.snapshots) library.snapshots.push(await decodeRecord(item));
+  for (const item of manifest.library.entries) library.entries.push(item.kind === "media" ? await decodeRecord(item) : item);
   const books = [];
   for (const book of manifest.books) {
     if (!book) { books.push(null); continue; }

@@ -43,7 +43,55 @@ export function records(name) {
 }
 
 export function saveModule(module) {
-  return transaction(["modules"], "readwrite", store => store("modules").put(module));
+  return transaction(["modules"], "readwrite", store => {
+    const table = store("modules");
+    const lookup = table.get(module.id);
+    lookup.onsuccess = () => table.put({...lookup.result,...module});
+  });
+}
+
+export function setModuleOrder(ids) {
+  return transaction(["modules"], "readwrite", (store, finish, abort) => {
+    const table = store("modules");
+    const lookup = table.getAll();
+    lookup.onsuccess = () => {
+      const modules = new Map(lookup.result.map(module => [module.id,module]));
+      if (ids.length !== modules.size || new Set(ids).size !== ids.length || ids.some(id => !modules.has(id))) {
+        return abort("模块列表已变化。刷新列表后请重试。");
+      }
+      ids.forEach((id,position) => table.put({...modules.get(id),position}));
+    };
+  });
+}
+
+export function saveTab(moduleId, tab, editing = false) {
+  return transaction(["modules"], "readwrite", (store, finish, abort) => {
+    const table = store("modules");
+    const lookup = table.get(moduleId);
+    lookup.onsuccess = () => {
+      const module = lookup.result;
+      if (!module) return abort("模块已删除。");
+      const tabs = module.tabs ?? [];
+      if (tabs.some(item => item.id !== tab.id && item.name.toLocaleLowerCase() === tab.name.toLocaleLowerCase())) return abort("已有同名页签。");
+      if (editing && !tabs.some(item => item.id === tab.id)) return abort("页签已删除。");
+      table.put({...module,tabs:editing ? tabs.map(item => item.id === tab.id ? tab : item) : [...tabs,tab]});
+    };
+  });
+}
+
+export function deleteTab(moduleId, tabId) {
+  return transaction(["modules","entries"], "readwrite", (store, finish, abort) => {
+    const entries = store("entries").index("module").getAll(moduleId);
+    entries.onsuccess = () => {
+      if (entries.result.some(item => item.tab === tabId)) return abort("请先把该页签里的内容移到其他页签。");
+      const modules = store("modules");
+      const lookup = modules.get(moduleId);
+      lookup.onsuccess = () => {
+        const module = lookup.result;
+        if (module) modules.put({...module,tabs:(module.tabs ?? []).filter(item => item.id !== tabId)});
+      };
+    };
+  });
 }
 
 export function deleteModule(id) {
@@ -59,12 +107,26 @@ export function deleteModule(id) {
 export function saveEntries(entries) {
   if (!entries.length) return Promise.resolve();
   return transaction(["entries", "modules"], "readwrite", (store, finish, abort) => {
-    const module = entries[0].module;
-    const putEntries = () => entries.forEach(entry => store("entries").put(entry));
-    if (!module) putEntries();
-    else {
-      const request = store("modules").get(module);
-      request.onsuccess = () => request.result ? putEntries() : abort("这个模块已删除，请重新选择。");
+    const groups = new Map();
+    const table = store("entries");
+    for (const entry of entries) {
+      if (!groups.has(entry.module)) groups.set(entry.module, []);
+      groups.get(entry.module).push(entry);
+    }
+    for (const [id, items] of groups) {
+      if (!id) {
+        if (items.some(item => item.tab)) return abort("请先选择所属模块。");
+        items.forEach(item => table.put(item));
+        continue;
+      }
+      const request = store("modules").get(id);
+      request.onsuccess = () => {
+        const module = request.result;
+        if (!module) return abort("这个模块已删除，请重新选择。");
+        const tabs = new Set((module.tabs ?? []).map(tab => tab.id));
+        if (items.some(item => item.tab && !tabs.has(item.tab))) return abort("这个页签已删除，请重新选择。");
+        items.forEach(item => table.put(item));
+      };
     }
   });
 }

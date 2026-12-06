@@ -1,5 +1,6 @@
 import * as storage from "./library-store.mjs";
-import { cleanTags, webUrl, matches, noteFromFile, toRectangle } from "./library-core.mjs";
+import { allowedImages, cleanTags, webUrl, matches, noteFromFile, orderedModules, toRectangle } from "./library-core.mjs";
+import { installModuleOrdering } from "./module-order.mjs";
 
 const legacyLesson = location.hash.match(/^#lesson-\d{1,2}$/);
 if (legacyLesson) location.replace("./snow/" + legacyLesson[0]);
@@ -21,9 +22,15 @@ const say = (text, id = "status") => { el(id).textContent = text; };
 const timestamp = () => Date.now();
 const uid = () => crypto.randomUUID();
 const date = new Intl.DateTimeFormat("zh-CN", { year:"numeric", month:"short", day:"numeric" });
-const filter = { module:"", kind:"all", tag:"", query:"" };
+const filter = { module:"", tab:null, kind:"all", tag:"", query:"" };
 const all = { modules:[], entries:[] };
 let editingModule = null;
+let editingTab = null;
+let tabParent = null;
+let orderingBusy = false;
+let mediaUrl = null;
+const thumbnailUrls = [];
+const entryLabels = { note:"笔记", link:"链接", media:"附件" };
 let editingEntry = null;
 let entryKind = "note";
 let activeEntry = null;
@@ -41,9 +48,11 @@ function findModule(id) { return all.modules.find(item => item.id === id); }
 
 async function refresh() {
   [all.modules, all.entries] = await Promise.all([storage.records("modules"), storage.records("entries")]);
-  all.modules.sort((a,b) => a.name.localeCompare(b.name, "zh-CN"));
+  all.modules = orderedModules(all.modules);
   all.entries.sort((a,b) => b.updated - a.updated);
-  if (filter.module && !findModule(filter.module)) filter.module = "";
+  const selected = findModule(filter.module);
+  if (!selected) { filter.module = ""; filter.tab = null; }
+  if (filter.tab && !selected?.tabs?.some(tab => tab.id === filter.tab)) filter.tab = null;
   render();
 }
 
@@ -52,6 +61,7 @@ function tagButton(tag, global = false) {
   const node = button("#" + tag, "tag", () => {
     if (global) {
       filter.module = "";
+      filter.tab = null;
       filter.kind = "all";
       filter.query = "";
       el("search").value = "";
@@ -66,9 +76,63 @@ function tagButton(tag, global = false) {
 
 function navigate(module) {
   filter.module = module;
+  filter.tab = null;
   filter.tag = "";
   filter.kind = "all";
   render();
+}
+
+function moduleList() {
+  return all.modules.map(item => {
+    const row = create("div", "", "module-row");
+    row.dataset.moduleId = item.id;
+    const node = button("", "nav-item", () => navigate(item.id));
+    const glyph = create("span", "▱");
+    glyph.setAttribute("aria-hidden", "true");
+    node.append(glyph, document.createTextNode(item.name));
+    if (item.id === filter.module) node.setAttribute("aria-current", "page");
+    const grip = create("button", "⠿", "module-grip");
+    grip.type = "button";
+    grip.title = "长按拖动，或使用上下方向键";
+    grip.setAttribute("aria-label", "调整 " + item.name + " 的位置");
+    grip.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown");
+    row.append(node,grip);
+    return row;
+  });
+}
+
+async function saveModuleOrder(ids, focusId) {
+  if (orderingBusy) return;
+  orderingBusy = true;
+  try {
+    await storage.setModuleOrder(ids);
+    await refresh();
+    if (focusId) {
+      const row = [...el("module-list").children].find(node => node.dataset.moduleId === focusId);
+      row?.querySelector(".module-grip").focus({preventScroll:true});
+    }
+    say("模块顺序已保存。");
+  } catch (error) {
+    await refresh().catch(() => {});
+    say(error.message || "无法保存模块顺序。");
+  } finally { orderingBusy = false; }
+}
+
+function renderModuleTabs(module) {
+  el("module-tabs").hidden = !module;
+  if (!module) return;
+  const tabButton = (label, id) => {
+    const node = button(label, "module-tab", () => {
+      filter.tab = id;
+      filter.tag = "";
+      render();
+    });
+    node.setAttribute("aria-pressed", String(filter.tab === id));
+    return node;
+  };
+  const tabs = module.tabs ?? [];
+  el("tab-list").replaceChildren(tabButton("全部", null), ...tabs.map(tab => tabButton(tab.name,tab.id)), tabButton("未分类", ""));
+  el("edit-tab").hidden = !filter.tab;
 }
 
 function render() {
@@ -76,14 +140,8 @@ function render() {
   const name = module?.name ?? "全部内容";
   el("all").toggleAttribute("aria-current", !module);
   if (!module) el("all").setAttribute("aria-current", "page");
-  el("module-list").replaceChildren(...all.modules.map(item => {
-    const node = button("", "nav-item", () => navigate(item.id));
-    const glyph = create("span", "▱");
-    glyph.setAttribute("aria-hidden", "true");
-    node.append(glyph, document.createTextNode(item.name));
-    if (item.id === filter.module) node.setAttribute("aria-current", "page");
-    return node;
-  }));
+  el("module-list").replaceChildren(...moduleList());
+  renderModuleTabs(module);
   el("trail").textContent = "覆雪 / " + name;
   el("view-title").textContent = name;
   el("view-description").textContent = module ? module.description : "记录笔记、收藏网页，把相关内容放进同一个模块。";
@@ -106,6 +164,7 @@ function render() {
   el("result-count").textContent = entries.length + " 条内容";
   const list = el("items");
   list.replaceChildren();
+  thumbnailUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
   if (entries.length) {
     list.append(...entries.map(card));
   } else {
@@ -114,7 +173,7 @@ function render() {
     const icon = create("span", searching ? "⌕" : "▤");
     icon.setAttribute("aria-hidden", "true");
     empty.append(icon, create("h2", searching ? "没有匹配的内容" : "这里还没有内容"));
-    empty.append(create("p", searching ? "试试其他关键词或清除筛选。" : "写一条笔记，或把常看的网页加到这里。"));
+    empty.append(create("p", searching ? "试试其他关键词或清除筛选。" : "写笔记、添加网页链接，或上传图片和 PDF。"));
     const actions = create("div", "", "button-row");
     if (searching) actions.append(button("清除筛选", "secondary", () => {
       filter.tag = ""; filter.kind = "all"; filter.query = ""; el("search").value = ""; render();
@@ -128,11 +187,22 @@ function render() {
 function card(item) {
   const article = create("article", "", "entry");
   const meta = create("p", "", "metadata");
-  meta.append(create("span", item.kind === "link" ? "链接" : "笔记", "type " + item.kind));
-  meta.append(findModule(item.module)?.name ?? "未分类");
+  const module = findModule(item.module);
+  const tab = module?.tabs?.find(tab => tab.id === item.tab);
+  meta.append(create("span", entryLabels[item.kind], "type " + item.kind));
+  meta.append([module?.name ?? "未分类", tab?.name].filter(Boolean).join(" / "));
   const title = button(item.name, "open-entry", () => void viewEntry(item.id));
-  const excerpt = item.body.trim() || (item.url ? webUrl(item.url)?.hostname : "");
-  article.append(meta, title);
+  const excerpt = item.body.trim() || (item.url ? webUrl(item.url)?.hostname : item.fileName);
+  article.append(meta);
+  if (item.kind === "media" && allowedImages.has(item.file?.type)) {
+    const image = create("img", "", "entry-thumbnail");
+    image.alt = "";
+    image.loading = "lazy";
+    image.src = URL.createObjectURL(item.file);
+    thumbnailUrls.push(image.src);
+    article.append(image);
+  }
+  article.append(title);
   if (excerpt) article.append(create("p", excerpt, "excerpt"));
   if (item.tags.length) {
     const tags = create("div", "", "tag-row");
@@ -167,23 +237,49 @@ function showModule(module) {
   el("module-dialog").showModal();
 }
 
+function showTab(tab = null) {
+  const module = findModule(filter.module);
+  if (!module) return;
+  tabParent = module.id;
+  editingTab = tab;
+  el("tab-title").textContent = tab ? "编辑页签" : "新建页签";
+  el("tab-name").value = tab?.name ?? "";
+  el("remove-tab").hidden = !tab || all.entries.some(item => item.module === module.id && item.tab === tab.id);
+  formError(el("tab-form"));
+  el("tab-dialog").showModal();
+}
+
+function setEntryTabs(selected = "") {
+  const module = findModule(el("entry-module").value);
+  const tabs = module?.tabs ?? [];
+  el("entry-tab-field").hidden = !module;
+  el("entry-tab").replaceChildren(new Option("未分类",""), ...tabs.map(tab => new Option(tab.name,tab.id)));
+  el("entry-tab").value = tabs.some(tab => tab.id === selected) ? selected : "";
+}
+
 function showEditor(kind, item) {
   if (!storageReady) return;
   editingEntry = item ?? null;
   entryKind = kind;
   const isLink = kind === "link";
-  el("entry-title").textContent = (item ? "编辑" : isLink ? "添加" : "新建") + (isLink ? "链接" : "笔记");
+  const isMedia = kind === "media";
+  el("entry-title").textContent = (item ? "编辑" : isMedia ? "上传" : isLink ? "添加" : "新建") + entryLabels[kind];
+  el("entry-file-field").hidden = !isMedia;
+  el("entry-file").required = isMedia && !item;
+  el("entry-file").value = "";
+  el("entry-file-name").textContent = item?.fileName ?? "";
   el("link-field").hidden = !isLink;
   el("entry-url").required = isLink;
   el("entry-url").value = item?.url ?? "";
-  el("entry-name").required = !isLink;
+  el("entry-name").required = kind === "note";
   el("entry-name").value = item?.name ?? "";
-  el("entry-name").placeholder = isLink ? "留空时使用网页域名" : "输入笔记标题";
+  el("entry-name").placeholder = isMedia ? "留空时使用文件名" : isLink ? "留空时使用网页域名" : "输入笔记标题";
   el("entry-tags").value = item?.tags.join("，") ?? "";
   el("entry-body").value = item?.body ?? "";
-  el("body-label").textContent = isLink ? "备注" : "正文";
+  el("body-label").textContent = kind === "note" ? "正文" : "备注";
   el("entry-module").replaceChildren(new Option("未分类", ""), ...all.modules.map(module => new Option(module.name, module.id)));
   el("entry-module").value = item?.module ?? filter.module;
+  setEntryTabs(item ? item.tab : filter.tab);
   formError(el("entry-form"));
   el("entry-dialog").showModal();
 }
@@ -203,11 +299,14 @@ async function viewEntry(id) {
   const item = all.entries.find(entry => entry.id === id);
   if (!item) return;
   activeEntry = item;
-  el("detail-meta").textContent = (findModule(item.module)?.name ?? "未分类") + " · " + date.format(item.updated);
+  const module = findModule(item.module);
+  const tab = module?.tabs?.find(tab => tab.id === item.tab);
+  el("detail-meta").textContent = [module?.name ?? "未分类", tab?.name, date.format(item.updated)].filter(Boolean).join(" · ");
   el("detail-title").textContent = item.name;
   el("detail-tags").replaceChildren(...item.tags.map(tag => tagButton(tag, true)));
   el("detail-text").textContent = item.body;
   el("detail-text").hidden = !item.body;
+  showEntryMedia(item);
   const isLink = item.kind === "link";
   const link = el("visit-url");
   link.hidden = !isLink;
@@ -220,6 +319,27 @@ async function viewEntry(id) {
   if (isLink) {
     try { await renderSnapshots(id); }
     catch { say("无法读取快照。", "capture-status"); }
+  }
+}
+
+function showEntryMedia(item) {
+  if (mediaUrl) URL.revokeObjectURL(mediaUrl);
+  mediaUrl = null;
+  const image = el("detail-image");
+  const download = el("detail-download");
+  image.removeAttribute("src");
+  image.hidden = true;
+  download.removeAttribute("href");
+  el("detail-media").hidden = !item?.file;
+  if (!item?.file) return;
+  mediaUrl = URL.createObjectURL(item.file);
+  download.href = mediaUrl;
+  download.download = item.fileName;
+  download.textContent = "下载 " + item.fileName;
+  if (allowedImages.has(item.file.type)) {
+    image.src = mediaUrl;
+    image.alt = item.name;
+    image.hidden = false;
   }
 }
 
@@ -378,7 +498,7 @@ function point(event) {
   return [clamp((event.clientX-bounds.left)/bounds.width), clamp((event.clientY-bounds.top)/bounds.height)];
 }
 
-async function importNotes(files, module) {
+async function importNotes(files, module, tab) {
   if (!files.length || importBusy) return;
   importBusy = true;
   el("import-notes").disabled = true;
@@ -386,7 +506,7 @@ async function importNotes(files, module) {
     const accepted = files.filter(file => /\.(md|markdown|txt)$/i.test(file.name));
     if (!accepted.length) throw new Error("请选择 .md、.markdown 或 .txt 文件。");
     const entries = await Promise.all(accepted.map(async file => ({
-      ...noteFromFile(file.name, await file.text()), id:uid(), kind:"note", module, tags:[], updated:timestamp(), url:""
+      ...noteFromFile(file.name, await file.text()), id:uid(), kind:"note", module, tab, tags:[], updated:timestamp(), url:""
     })));
     await storage.saveEntries(entries);
     await refresh();
@@ -407,11 +527,19 @@ el("add-module").addEventListener("click", () => showModule());
 el("manage-module").addEventListener("click", () => showModule(findModule(filter.module)));
 el("add-note").addEventListener("click", () => showEditor("note"));
 el("add-link").addEventListener("click", () => showEditor("link"));
+el("import-media").addEventListener("click", () => showEditor("media"));
+el("entry-module").addEventListener("change", () => setEntryTabs());
+el("add-tab").addEventListener("click", () => showTab());
+el("edit-tab").addEventListener("click", () => {
+  const tab = findModule(filter.module)?.tabs?.find(item => item.id === filter.tab);
+  if (tab) showTab(tab);
+});
+installModuleOrdering(el("module-list"), () => all.modules.map(item => item.id), saveModuleOrder);
 el("import-notes").addEventListener("click", () => { if (storageReady) el("note-files").click(); });
 el("note-files").addEventListener("change", event => {
   const files = [...event.target.files];
   event.target.value = "";
-  void importNotes(files, filter.module);
+  void importNotes(files, filter.module, filter.tab ?? "");
 });
 
 el("module-form").addEventListener("submit", event => {
@@ -423,6 +551,7 @@ el("module-form").addEventListener("submit", event => {
     const id = editingModule?.id ?? uid();
     await storage.saveModule({ id, name, description:el("module-description").value.trim() });
     el("module-dialog").close();
+    if (filter.module !== id) filter.tab = null;
     filter.module = id;
     filter.tag = ""; filter.kind = "all"; filter.query = ""; el("search").value = "";
     await refresh();
@@ -439,17 +568,54 @@ el("remove-module").addEventListener("click", async () => {
   } catch (error) { formError(el("module-form"), error.message); }
 });
 
+el("tab-form").addEventListener("submit", event => {
+  event.preventDefault();
+  void formSave(event.currentTarget, async () => {
+    const name = el("tab-name").value.trim();
+    if (!name) throw new Error("请输入页签名称。");
+    if (["全部","未分类"].includes(name)) throw new Error("请使用与默认页签不同的名称。");
+    const id = editingTab?.id ?? uid();
+    await storage.saveTab(tabParent,{id,name},Boolean(editingTab));
+    el("tab-dialog").close();
+    filter.tab = id;
+    filter.kind = "all";
+    filter.tag = "";
+    await refresh();
+  });
+});
+
+el("remove-tab").addEventListener("click", async () => {
+  if (!editingTab || !await confirmDelete("删除页签","删除这个空页签？")) return;
+  try {
+    await storage.deleteTab(tabParent,editingTab.id);
+    el("tab-dialog").close();
+    filter.tab = null;
+    await refresh();
+  } catch (error) { formError(el("tab-form"),error.message); }
+});
+
 el("entry-form").addEventListener("submit", event => {
   event.preventDefault();
   void formSave(event.currentTarget, async () => {
     const url = entryKind === "link" ? webUrl(el("entry-url").value) : null;
     if (entryKind === "link" && !url) throw new Error("请输入有效的 HTTP 或 HTTPS 链接。");
-    const name = el("entry-name").value.trim() || url?.hostname;
-    if (!name) throw new Error("请输入笔记标题。");
+    const selected = el("entry-file").files[0];
+    const fileName = selected?.name ?? editingEntry?.fileName;
+    let attachment = {};
+    if (entryKind === "media") {
+      let file = selected ?? editingEntry?.file;
+      if (!file?.size) throw new Error("请选择图片或 PDF 文件。");
+      if (!file.type && /\.pdf$/i.test(fileName)) file = file.slice(0,file.size,"application/pdf");
+      if (!allowedImages.has(file.type) && file.type !== "application/pdf") throw new Error("支持 PNG、JPG、WebP、GIF、AVIF 和 PDF。");
+      attachment = {file,fileName};
+    }
+    const name = (el("entry-name").value.trim() || url?.hostname || fileName || "").slice(0,180);
+    if (!name) throw new Error("请输入标题。");
     const id = editingEntry?.id ?? uid();
     await storage.saveEntries([{
       id, kind:entryKind, name, url:url?.href ?? "", module:el("entry-module").value,
-      body:el("entry-body").value, tags:cleanTags(el("entry-tags").value), updated:timestamp()
+      tab:el("entry-tab").value, body:el("entry-body").value, tags:cleanTags(el("entry-tags").value),
+      updated:timestamp(), ...attachment
     }]);
     el("entry-dialog").close();
     await refresh();
@@ -459,7 +625,7 @@ el("entry-form").addEventListener("submit", event => {
 el("edit-entry").addEventListener("click", () => { if (activeEntry) showEditor(activeEntry.kind, activeEntry); });
 el("delete-entry").addEventListener("click", async () => {
   const item = activeEntry;
-  if (!item || !await confirmDelete("删除内容", item.kind === "link" ? "链接、所有快照及批注都会删除。" : "这条笔记将被删除。")) return;
+  if (!item || !await confirmDelete("删除内容", item.kind === "link" ? "链接、所有快照及批注都会删除。" : "将删除这条" + entryLabels[item.kind] + "。")) return;
   try {
     await storage.deleteEntry(item.id);
     el("detail-dialog").close();
@@ -467,7 +633,7 @@ el("delete-entry").addEventListener("click", async () => {
     say("已删除内容。");
   } catch (error) { say(error.message); }
 });
-el("detail-dialog").addEventListener("close", () => { activeEntry = null; });
+el("detail-dialog").addEventListener("close", () => { activeEntry = null; showEntryMedia(null); });
 
 el("capture").addEventListener("click", captureTab);
 el("upload-snapshot").addEventListener("click", () => el("snapshot-file").click());

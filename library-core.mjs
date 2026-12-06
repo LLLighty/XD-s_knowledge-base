@@ -14,11 +14,12 @@ export function webUrl(text) {
   } catch { return null; }
 }
 
-export function matches(entry, { module, kind, tag, query }) {
+export function matches(entry, { module, tab = null, kind, tag, query }) {
   if (module && entry.module !== module) return false;
+  if (module && tab !== null && (entry.tab ?? "") !== tab) return false;
   if (kind !== "all" && entry.kind !== kind) return false;
   if (tag && !entry.tags.some(value => value.toLocaleLowerCase() === tag)) return false;
-  const content = [entry.name, entry.body, entry.url, ...entry.tags].join(" ").toLocaleLowerCase();
+  const content = [entry.name, entry.body, entry.url, entry.fileName, ...entry.tags].join(" ").toLocaleLowerCase();
   return query.trim().toLocaleLowerCase().split(/\s+/).every(word => content.includes(word));
 }
 
@@ -31,3 +32,17 @@ export function noteFromFile(name, content) {
 export function toRectangle(first, last) {
   return [Math.min(first[0], last[0]), Math.min(first[1], last[1]), Math.max(first[0], last[0]), Math.max(first[1], last[1])];
 }
+
+export function orderedModules(modules) {
+  const position = module => Number.isSafeInteger(module.position) ? module.position : Number.MAX_SAFE_INTEGER;
+  return [...modules].sort((a,b) => position(a) - position(b) || a.name.localeCompare(b.name, "zh-CN") || a.id.localeCompare(b.id));
+}
+
+export function moveModule(ids, from, to) {
+  if (from === to || from < 0 || to < 0 || from >= ids.length || to >= ids.length) return ids;
+  const next = [...ids];
+  next.splice(to, 0, next.splice(from, 1)[0]);
+  return next;
+}
+
+export const allowedImages = new Set(["image/png","image/jpeg","image/webp","image/gif","image/avif"]);

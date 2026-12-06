@@ -10,3 +10,23 @@ dialog{width:min(520px,calc(100% - 24px));padding:22px;border:1px solid var(--li
 
 
 #sync-dialog p{margin:10px 0;color:var(--muted)}#sync-dialog code{font-size:.875rem;overflow-wrap:anywhere}#sync-conflict{border-top:1px solid var(--line);margin-top:12px}#sync-message:empty{display:none}
+
+.module-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:center;gap:2px;border-radius:6px}
+.module-row .nav-item{user-select:none;-webkit-user-select:none}
+.module-grip{display:grid;place-items:center;width:32px;height:34px;padding:0;border:0;border-radius:6px;background:transparent;color:#b8d7c5;font-size:1.16rem;cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.module-grip:hover,.module-grip:focus-visible{background:#365447;color:white}
+.reordering,.reordering button{cursor:grabbing;user-select:none}.module-row.sorting{opacity:.53;background:#365447}
+.module-row[data-drop]::after{content:"";position:absolute;inset-inline:1px;height:2px;border-radius:2px;background:#c6edce;pointer-events:none}
+.module-row[data-drop="before"]::after{top:-1px}.module-row[data-drop="after"]::after{bottom:-1px}
+.module-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:14px}
+#tab-list{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+.module-tab{background:transparent;border:1px solid transparent;border-radius:6px;padding:5px 10px;font-size:.9rem;overflow-wrap:anywhere}
+.module-tab:hover{background:var(--soft)}
+.module-tab[aria-pressed=true]{background:white;border-color:#bfd1c2;color:var(--green);font-weight:700}
+.entry-thumbnail{display:block;width:100%;height:clamp(120px,14vw,176px);object-fit:cover;background:#e8efe8;border-radius:7px}
+#detail-media{display:grid;justify-items:start;gap:8px;margin:12px 0}
+#detail-image{max-width:100%;max-height:60vh;object-fit:contain;border-radius:7px}
+#detail-download{overflow-wrap:anywhere}
+.type.media{background:#eae6f4;color:#4f4276}
+@media(max-width:690px){.sidebar #module-list{display:grid;grid-template-columns:minmax(0,1fr);width:100%}.module-row .nav-item{width:100%}.module-row .module-grip{height:36px}.sidebar .nav-heading{padding-left:4px}}
+@media(max-width:380px){.segmented button{min-width:0;padding-inline:8px}.module-tabs{gap:6px}.module-tabs .secondary{padding-inline:9px}}
