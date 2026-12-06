@@ -23,32 +23,79 @@ export function volumeOf(lesson) {
   return lesson > 24 ? 1 : 0;
 }
 
-// Vocabulary parts in the creator's beginner playlist. Each is immediately followed by the grammar part.
-const vocabularyPages = [
-  10, 12, 14, 16, 19, 21, 23, 25, 27, 29, 31, 33,
-  35, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58,
-  60, 62, 64, 66, 68, 70, 72, 74, 77, 79, 81, 83,
-  85, 87, 89, 91, 93, 95, 97, 99, 101, 103, 105, 107
+// Each entry is [vocabulary part number, vocabulary CID, grammar CID].
+const afeiParts = [
+  [10, 217516379, 217516776],
+  [12, 217518201, 217518414],
+  [14, 217519738, 217519935],
+  [16, 217711674, 217520745],
+  [19, 217711838, 217521552],
+  [21, 222937966, 222937974],
+  [23, 222937994, 222938004],
+  [25, 222938040, 222938050],
+  [27, 222938090, 222938099],
+  [29, 222938147, 222938150],
+  [31, 222938191, 222938198],
+  [33, 222938241, 222938247],
+  [35, 222938988, 222938287],
+  [38, 222938328, 222938333],
+  [40, 222938358, 222938363],
+  [42, 222938386, 222938398],
+  [44, 222938418, 222938421],
+  [46, 222938437, 222938441],
+  [48, 222938462, 222938469],
+  [50, 222938515, 222938522],
+  [52, 222938541, 222938546],
+  [54, 222938561, 222938568],
+  [56, 222938595, 222939287],
+  [58, 222938597, 227302907],
+  [60, 229050602, 230158329],
+  [62, 236442399, 236526902],
+  [64, 238714269, 238714283],
+  [66, 276762717, 276762734],
+  [68, 281034788, 281034839],
+  [70, 288149126, 288149158],
+  [72, 293492663, 293492675],
+  [74, 302104395, 302104468],
+  [77, 309703582, 309703630],
+  [79, 321372371, 321372431],
+  [81, 325201620, 325201670],
+  [83, 325235901, 325235424],
+  [85, 336410441, 331961573],
+  [87, 336410455, 336714197],
+  [89, 351847682, 351700712],
+  [91, 360443170, 360443228],
+  [93, 378870612, 378860900],
+  [95, 384275919, 384276342],
+  [97, 388345906, 388754008],
+  [99, 395243082, 396826772],
+  [101, 399904560, 399881113],
+  [103, 399904208, 399882276],
+  [105, 401061862, 401061958],
+  [107, 401066829, 401063347]
 ];
 
 const grammarSupplements = {
-  5: { page: 18, label: "动词三分类" },
-  14: { page: 37, label: "动词变形：て形、た形" },
-  33: { page: 76, label: "自动词和他动词" }
+  5: { page: 18, cid: 203775936, label: "动词三分类" },
+  14: { page: 37, cid: 222939187, label: "动词变形：て形、た形" },
+  33: { page: 76, cid: 307509721, label: "自动词和他动词" }
 };
 
+export function afeiLessonMedia(tab, lesson) {
+  const parts = afeiParts[lesson - 1];
+  if (!parts || (tab !== "vocabulary" && tab !== "grammar")) return null;
+  const grammar = tab === "grammar";
+  return {
+    bvid: "BV1Bp4y1D747",
+    page: parts[0] + Number(grammar),
+    cid: parts[grammar ? 2 : 1],
+    author: "教日语的阿飞老师",
+    supplement: grammar ? grammarSupplements[lesson] : undefined
+  };
+}
+
 export function mediaFor(tab, lesson) {
-  if (tab === "vocabulary" || tab === "grammar") {
-    const vocabularyPage = vocabularyPages[lesson - 1];
-    if (!vocabularyPage) return null;
-    const grammar = tab === "grammar";
-    return {
-      bvid: "BV1Bp4y1D747",
-      page: vocabularyPage + Number(grammar),
-      author: "教日语的阿飞老师",
-      supplement: grammar ? grammarSupplements[lesson] : undefined
-    };
-  }
+  if (tab === "vocabulary" || tab === "grammar") return afeiLessonMedia(tab, lesson);
   if (tab === "shadow") return { bvid: "BV1L8411Y7JA", page: lesson, author: "圆圆的日语教室" };
   if (tab === "listen") {
     const index = (lesson - 1) % 24;

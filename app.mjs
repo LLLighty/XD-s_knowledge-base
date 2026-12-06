@@ -1,4 +1,4 @@
-import { volumes, units, lessons, volumeOf, mediaFor, parseBilibili } from "./course.mjs";
+import { volumes, units, lessons, volumeOf, mediaFor, afeiLessonMedia, parseBilibili } from "./course.mjs?v=afei-parts-2";
 import { getBook, putBook, openPdf, findLessonPages, makeDemo, colors, exportMarkedPdf } from "./pdf.mjs";
 
 const el = id => document.getElementById(id);
@@ -137,7 +137,9 @@ function renderMedia() {
   const panel = el("media");
   panel.replaceChildren(create("h3", heading));
   let item;
-  if (lesson) {
+  if (tab === "vocabulary" || tab === "grammar") {
+    item = afeiLessonMedia(tab, lesson);
+  } else if (lesson) {
     item = (tab === "answer" && read("answer-" + lesson, null)) || mediaFor(tab, lesson);
   } else if (tab === "shadow") {
     item = { bvid: "BV1os411S7La", page: 1, author: "日语发音入门 · 第 1 部分" };
@@ -147,13 +149,14 @@ function renderMedia() {
     if (item.author) panel.append(create("p", item.author));
     const video = create("iframe");
     const open = externalLink("在 B 站打开", videoLink(item));
-    function playPart(page, label) {
-      const params = new URLSearchParams({ bvid: item.bvid, page, p: page, autoplay: "0", danmaku: "0" });
-      video.title = label ? heading + " · " + label : heading;
+    function playPart(part) {
+      const params = new URLSearchParams({ bvid: item.bvid, page: part.page, p: part.page, autoplay: "0", danmaku: "0" });
+      if (part.cid) params.set("cid", part.cid);
+      video.title = part.label ? heading + " · " + part.label : heading;
       video.src = "https://player.bilibili.com/player.html?" + params;
-      open.href = videoLink({ ...item, page });
+      open.href = videoLink({ bvid: item.bvid, page: part.page });
     }
-    playPart(item.page);
+    playPart(item);
     video.allow = "autoplay; fullscreen; picture-in-picture";
     video.allowFullscreen = true;
     video.referrerPolicy = "strict-origin-when-cross-origin";
@@ -163,8 +166,8 @@ function renderMedia() {
       const parts = create("div", "", "grammar-parts");
       parts.setAttribute("aria-label", "语法视频分集");
       const choices = [
-        { page: item.page, label: "本课语法" },
-        { page: item.supplement.page, label: item.supplement.label }
+        { page: item.page, cid: item.cid, label: "本课语法" },
+        item.supplement
       ];
       for (const part of choices) {
         const button = create("button", part.label, "secondary");
@@ -173,7 +176,7 @@ function renderMedia() {
         button.addEventListener("click", () => {
           if (button.getAttribute("aria-pressed") === "true") return;
           nodes("button", parts).forEach(choice => choice.setAttribute("aria-pressed", String(choice === button)));
-          playPart(part.page, part.label);
+          playPart(part);
         });
         parts.append(button);
       }
