@@ -115,3 +115,28 @@ export function changeAnnotations(id, change) {
 export function deleteSnapshot(id) {
   return transaction(["snapshots"], "readwrite", store => store("snapshots").delete(id));
 }
+
+export function librarySnapshot() {
+  const names = ["modules", "entries", "snapshots"];
+  return transaction(names, "readonly", (store, finish) => {
+    const data = {};
+    for (const name of names) {
+      const request = store(name).getAll();
+      request.onsuccess = () => {
+        data[name] = request.result;
+        if (Object.keys(data).length === names.length) finish(data);
+      };
+    }
+  });
+}
+
+export function restoreLibrary(data) {
+  const names = ["modules", "entries", "snapshots"];
+  return transaction(names, "readwrite", store => {
+    for (const name of names) {
+      const table = store(name);
+      table.clear();
+      for (const record of data[name]) table.put(record);
+    }
+  });
+}

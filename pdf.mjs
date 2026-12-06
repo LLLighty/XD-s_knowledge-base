@@ -129,3 +129,29 @@ export async function exportMarkedPdf(book, getMarks) {
   });
   return doc.save();
 }
+
+export async function readBookSnapshot() {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("books", "readonly");
+    const store = tx.objectStore("books");
+    const upper = store.get(0);
+    const lower = store.get(1);
+    tx.oncomplete = () => resolve([upper.result ?? null, lower.result ?? null]);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+export async function restoreBookSnapshot(records) {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("books", "readwrite");
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+    const store = tx.objectStore("books");
+    records.forEach((record, index) => {
+      if (record) store.put(record, index);
+      else store.delete(index);
+    });
+  });
+}

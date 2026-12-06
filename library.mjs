@@ -549,6 +549,8 @@ el("delete-annotation").addEventListener("click", async () => {
   } catch (error) { formError(el("annotation-form"), error.message); }
 });
 
+window.addEventListener("library-sync-restored", () => void refresh().catch(() => say("无法刷新本地资料。")));
+
 if (!legacyLesson) {
   refresh().then(() => { storageReady = true; }).catch(() => say("浏览器存储不可用，无法读取或保存资料。"));
 }

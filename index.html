@@ -14,7 +14,7 @@
       <div class="nav-heading"><h2>学习工具</h2></div>
       <a class="nav-item snow-link" href="snow/"><span aria-hidden="true">❄</span> 雪間日本語</a>
     </nav>
-    <div class="local"><span></span> 保存在此浏览器</div>
+    <button id="sync-open" class="nav-item sync-nav" type="button"><span aria-hidden="true">↻</span> 云同步</button>
   </aside>
   <main>
     <div class="topbar"><span id="trail">覆雪 / 全部内容</span>
@@ -98,5 +98,26 @@
 <dialog id="confirm-dialog"><form method="dialog"><div class="dialog-header"><h2 id="confirm-title">确认删除</h2><button value="cancel" class="icon" aria-label="关闭">×</button></div><p id="confirm-message"></p><div class="dialog-footer"><button value="cancel" class="secondary">取消</button><button value="delete" class="primary destructive">删除</button></div></form></dialog>
 <input id="note-files" type="file" multiple accept=".md,.markdown,.txt,text/plain,text/markdown" hidden>
 <input id="snapshot-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
+<dialog id="sync-dialog">
+  <div class="dialog-header"><h2>云同步</h2><button type="button" class="icon close" aria-label="关闭">×</button></div>
+  <form id="sync-connect">
+    <p>用你的 GitHub 仓库访问令牌连接覆雪。每台电脑都可以连接同一个私有资料仓库。</p>
+    <p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">创建 GitHub 访问令牌</a>。选择 <code>covered-snow-data</code> 单个仓库，并给 <strong>Contents</strong> 设置 <strong>Read and write</strong>。</p>
+    <label>GitHub 访问令牌<input id="sync-token" type="password" autocomplete="off" spellcheck="false" required placeholder="github_pat_…"></label>
+    <div class="dialog-footer"><button type="submit" class="primary">连接并同步</button></div>
+  </form>
+  <section id="sync-connected" hidden>
+    <p>已连接私有资料库。换电脑前，点「立即同步」保存这台电脑的修改。</p>
+    <div class="button-row"><button class="primary" type="button" id="sync-run">立即同步</button><button class="secondary" type="button" id="sync-disconnect">断开连接</button></div>
+  </section>
+  <p id="sync-message" role="status"></p>
+  <section id="sync-conflict" hidden>
+    <p>请选择要保留的一份。覆雪不会自动覆盖其中任何一份。</p>
+    <div class="button-row">
+      <button class="secondary" id="sync-upload" type="button">以这台电脑为准</button>
+      <button class="secondary" id="sync-download" type="button">以云端资料为准</button>
+    </div>
+  </section>
+</dialog>
+<script type="module" src="sync-ui.mjs"></script>
 </body></html>
-
