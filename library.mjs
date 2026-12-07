@@ -1,4 +1,4 @@
-import * as storage from "./library-store.mjs";
+import * as storage from "./library-store.mjs?v=link-title-1";
 import { allowedImages, cleanTags, webUrl, matches, noteFromFile, orderedModules, toRectangle } from "./library-core.mjs";
 import { installModuleOrdering } from "./module-order.mjs";
 import { connectNoteEditor } from "./note-editor.mjs?v=study-workspace-1";
