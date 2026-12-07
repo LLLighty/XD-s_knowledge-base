@@ -38,3 +38,41 @@ dialog.document-dialog{width:min(990px,calc(100% - 24px))}
 .note-task-marker{color:#32664d;border:0;background:none;padding:0 3px;font:1.03rem system-ui}
 .note-task-marker:disabled{opacity:1}
 @media(max-width:650px){.note-content{padding:15px 12px}.note-toolbar{gap:5px}.note-tools{padding-left:3px}.note-tools button{padding-inline:4px}}
+
+.note-prose .note-diagram{margin:16px 0;text-align:left;border:1px solid var(--line);border-radius:10px;background:#f8fbf8;overflow:hidden}
+.note-diagram-caption{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:650}
+.note-diagram-caption .secondary{flex:none}
+.note-diagram-scroll{overflow:auto;max-width:100%;max-height:380px;background-color:#f8fbf8;background-image:radial-gradient(#c9dbd0 1px,transparent 1px);background-size:16px 16px;overscroll-behavior:contain}
+.note-diagram-canvas{position:relative;isolation:isolate;margin-inline:auto}
+.note-diagram-canvas svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.note-diagram-node{position:absolute;display:grid;place-items:center;padding:4px 8px;text-align:center;white-space:normal;overflow-wrap:anywhere;overflow:auto;color:#244c3d;background:#fff;border:1px solid #afcbbd;border-radius:9px;font:600 13px/1.16 system-ui,"Microsoft YaHei",sans-serif}
+.note-diagram-node[data-shape="root"]{color:#fff;background:#245541;border-color:#245541;font-weight:750}
+.note-diagram-node[data-shape="terminal"]{border-radius:28px;background:#e8f3ec;border-color:#8caf9e}
+.note-diagram-node[data-shape="decision"]{border:2px dashed #ba965c;background:#fff5df;color:#5e4725}
+.note-diagram-node[aria-pressed="true"]{outline:2px solid #39745d;outline-offset:2px}
+.note-diagram-node:focus-visible{outline:3px solid #39745d;outline-offset:3px}
+.note-diagram-edge{position:absolute;max-width:156px;padding:2px 4px;border-radius:4px;color:#3b6252;background:#eaf4ed;font:600 12px/1.15 system-ui,"Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+#note-diagram-dialog{box-sizing:border-box;width:min(970px,calc(100% - 20px));max-width:none;max-height:calc(100dvh - 20px);padding:clamp(12px,2vw,22px);border:1px solid var(--line);border-radius:13px;color:var(--ink);background:#fff}
+#note-diagram-dialog::backdrop{background:#112922a0}
+.note-diagram-form .dialog-header,.note-diagram-form .dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.note-diagram-form .dialog-header h2{margin:0;font-size:1.2rem}
+.note-diagram-form .dialog-footer{flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
+.note-diagram-form .dialog-footer .danger{margin-right:auto;color:#963f32}
+.note-diagram-config,.note-diagram-layout{display:grid;gap:12px;margin-top:12px}
+.note-diagram-config{grid-template-columns:minmax(115px,1fr) minmax(0,2fr)}
+.note-diagram-layout{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+.note-diagram-preview{min-width:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#f8fbf8}
+.note-diagram-preview .note-diagram-scroll{min-height:280px;max-height:440px}
+.note-diagram-controls{min-width:0}
+.note-diagram-form label{display:block;margin:0 0 8px;font-size:.875rem;font-weight:650}
+.note-diagram-form :is(input,textarea,select){box-sizing:border-box;display:block;max-width:100%;width:100%;margin:3px 0 0;padding:6px 8px;border:1px solid #cddbd0;border-radius:6px;font:inherit;font-weight:400;color:inherit;background:white}
+.note-diagram-actions,.note-diagram-edge-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.note-diagram-actions button,.note-diagram-edge-row button{font-size:.825rem}
+.note-diagram-links{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.note-diagram-links h3{margin:0 0 8px;font-size:.9rem}
+.note-diagram-edge-row{align-items:end;margin-bottom:7px}
+.note-diagram-edge-row label{flex:1;min-width:90px;margin:0;overflow-wrap:anywhere}
+@media(max-width:650px){
+  .note-diagram-layout{grid-template-columns:minmax(0,1fr)}
+  .note-diagram-preview .note-diagram-scroll{min-height:170px;max-height:215px}
+}

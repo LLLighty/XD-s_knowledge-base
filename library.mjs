@@ -2,11 +2,11 @@ import * as storage from "./library-store.mjs?v=link-title-1";
 import { allowedImages, cleanTags, webUrl, matches, noteFromFile, orderedModules, toRectangle } from "./library-core.mjs";
 import { installModuleOrdering } from "./module-order.mjs";
 import { connectNotePin } from "./lesson-note-pin.mjs?v=library-note-pin-1";
-import { connectNoteEditor } from "./note-editor.mjs?v=study-workspace-1";
-import { mountNoteEditor } from "./note-editor-markup.mjs?v=study-workspace-1";
+import { connectNoteEditor } from "./note-editor.mjs?v=note-diagrams-1";
+import { mountNoteEditor } from "./note-editor-markup.mjs?v=note-diagrams-1";
 import { activeCourse, studyProgress, studyProgressChanged } from "./study-progress.mjs?v=active-textbook-1";
 import { isAutomaticTitle, readLinkTitle } from "./link-title.mjs";
-import { clearImageUrls, renderNote } from "./note-document.mjs";
+import { clearImageUrls, renderNote } from "./note-document.mjs?v=note-diagrams-1";
 
 const legacyLesson = location.hash.match(/^#lesson-\d{1,2}$/);
 if (legacyLesson) location.replace("./snow/?course=standard" + legacyLesson[0]);

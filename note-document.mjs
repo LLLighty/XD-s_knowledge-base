@@ -1,4 +1,5 @@
 import { webUrl } from "./library-core.mjs";
+import { diagramBlock, diagramText, readDiagram } from "./note-diagram.mjs";
 
 const safeTags = new Set(["p","br","div","strong","em","u","s","sup","sub","h2","h3","h4","ul","ol","li","blockquote","pre","code","hr","a","table","thead","tbody","tfoot","tr","th","td","span","figcaption"]);
 const aliases = { b:"strong", i:"em", strike:"s", h1:"h2", h5:"h4", h6:"h4", section:"div", article:"div" };
@@ -41,7 +42,7 @@ export function imageBlock(id, label) {
   return figure;
 }
 
-export function cleanNote(html, images = [], editable = false) {
+export function cleanNote(html, images = [], editable = false, renderDiagrams = true) {
   const template = document.createElement("template");
   template.innerHTML = html;
   const allowed = new Map(images.map(image => [image.id,image]));
@@ -51,6 +52,11 @@ export function cleanNote(html, images = [], editable = false) {
     const raw = source.localName;
     if (ignored.has(raw)) return;
     const children = (from,to,inline = inlineOnly) => { for (const child of from.childNodes) copy(child,to,inline); };
+    if (!inlineOnly && raw === "figure" && source.hasAttribute("data-note-diagram")) {
+      const diagram = readDiagram(source.dataset.noteDiagram);
+      if (diagram) parent.append(diagramBlock(document,diagram,editable,renderDiagrams));
+      return;
+    }
     if (!inlineOnly && raw === "figure" && allowed.has(source.dataset.noteImage)) {
       const image = allowed.get(source.dataset.noteImage);
       const figure = imageBlock(image.id,image.name);
@@ -137,6 +143,10 @@ export function noteText(root) {
   function read(element) {
     if (element.nodeType === Node.TEXT_NODE) return element.data;
     if (element.nodeType !== Node.ELEMENT_NODE || element.localName === "button") return "";
+    if (element.hasAttribute("data-note-diagram")) {
+      const diagram = readDiagram(element.dataset.noteDiagram);
+      return diagram ? diagramText(diagram) + "\n" : "";
+    }
     const text = Array.from(element.childNodes,read).join("");
     if (blocks.has(element.localName)) return text + "\n";
     if (element.localName === "td" || element.localName === "th") return text + "\t";

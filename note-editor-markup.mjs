@@ -17,6 +17,7 @@ const panel = `
         <button type="button" data-note-insert="table">表格</button>
         <button type="button" data-note-insert="image">图片</button>
         <button type="button" data-note-insert="link">链接</button>
+        <button type="button" data-note-insert="diagram">图示</button>
         <button type="button" data-note-insert="rule">分隔线</button>
       </div>
       <div class="note-tools" aria-label="历史记录">

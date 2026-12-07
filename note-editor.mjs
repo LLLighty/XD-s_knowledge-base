@@ -1,5 +1,8 @@
 import { allowedImages, webUrl } from "./library-core.mjs";
-import { cleanNote, clearImageUrls, imageBlock, mountImages, noteText, plainNote, taskBlock } from "./note-document.mjs";
+import { cleanNote, clearImageUrls, imageBlock, mountImages, noteText, plainNote, taskBlock } from "./note-document.mjs?v=note-diagrams-1";
+
+import { diagramBlock } from "./note-diagram.mjs";
+import { connectDiagramEditor } from "./note-diagram-editor.mjs";
 
 const byId = id => document.getElementById(id);
 
@@ -24,6 +27,17 @@ export function connectNoteEditor({
   let assets = [];
   let caret = null;
   let generation = 0;
+
+  const diagrams = connectDiagramEditor(root.ownerDocument,(diagram,figure) => {
+    if (!isActive()) return;
+    if (figure && root.contains(figure)) {
+      if (diagram) figure.replaceWith(diagramBlock(root.ownerDocument,diagram,true));
+      else figure.remove();
+      changed();
+    } else if (diagram) {
+      insert(diagramBlock(root.ownerDocument,diagram,true),"<p><br></p>");
+    }
+  });
 
   function message(text) { messageNode.textContent = text; }
 
@@ -125,18 +139,21 @@ export function connectNoteEditor({
       linkError.textContent = "";
       linkDialog.showModal();
       linkUrl.focus();
+    } else if (action === "diagram") {
+      diagrams.open();
     } else if (action === "rule") {
       insert(document.createElement("hr"),"<p><br></p>");
     } else if (action === "row" || action === "column") addCellLine(action);
   }
 
   panel.addEventListener("mousedown",event => {
-    if (event.target.closest("[data-note-command],[data-note-insert],.note-task-marker")) event.preventDefault();
+    if (event.target.closest("[data-note-command],[data-note-insert],[data-note-edit-diagram],.note-task-marker")) event.preventDefault();
   });
   panel.addEventListener("click",event => {
     const tool = event.target.closest("button");
     if (tool?.dataset.noteCommand) command(tool.dataset.noteCommand);
     if (tool?.dataset.noteInsert) block(tool.dataset.noteInsert);
+    if (tool?.hasAttribute("data-note-edit-diagram")) diagrams.open(tool.closest("figure"));
     if (tool?.classList.contains("note-task-marker")) {
       const task = tool.closest("[data-note-task]");
       const checked = task.dataset.noteTask !== "1";
@@ -152,6 +169,7 @@ export function connectNoteEditor({
   function followDocument() {
     selectionDocument?.removeEventListener("selectionchange",selectionChange);
     selectionDocument = root.ownerDocument;
+    diagrams.followDocument(selectionDocument);
     caret = null;
     selectionDocument.addEventListener("selectionchange",selectionChange);
   }
@@ -223,6 +241,7 @@ export function connectNoteEditor({
   }
 
   function reset() {
+    diagrams.close();
     generation++;
     caret = null;
     assets = [];
@@ -243,7 +262,7 @@ export function connectNoteEditor({
   }
 
   function value() {
-    const doc = cleanNote(root.innerHTML,assets);
+    const doc = cleanNote(root.innerHTML,assets,false,false);
     const imageIds = new Set([...doc.querySelectorAll("figure[data-note-image]")].map(figure => figure.dataset.noteImage));
     const text = noteText(doc);
     return { body:text, noteHtml:doc.innerHTML, noteImages:assets.filter(image => imageIds.has(image.id)) };
