@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>五十音 · 雪間日本語</title>
+  <link rel="stylesheet" href="../kana.css">
+</head>
+<body class="kana-page">
+  <main class="kana-shell">
+    <nav class="kana-nav" aria-label="位置">
+      <a href="./">← 雪間日本語</a>
+      <a href="../">小灯的知识库</a>
+    </nav>
+    <header class="kana-hero">
+      <h1>五十音</h1>
+      <div class="kana-switch" role="group" aria-label="学习方式">
+        <button type="button" data-view="study" aria-pressed="true">假名表</button>
+        <button type="button" data-view="game" aria-pressed="false">听音连连看</button>
+      </div>
+    </header>
+
+    <section id="study" aria-label="假名表">
+      <div class="kana-switch kana-modes" role="group" aria-label="假名类型">
+        <button type="button" data-script="hiragana" aria-pressed="true">平假名</button>
+        <button type="button" data-script="katakana" aria-pressed="false">片假名</button>
+      </div>
+      <div class="kana-study">
+        <div class="kana-panel kana-chart-panel">
+          <table class="kana-chart">
+            <caption class="kana-sr" id="chart-caption">平假名表</caption>
+            <thead><tr><th scope="col"><span class="kana-sr">行</span></th><th scope="col">a</th><th scope="col">i</th><th scope="col">u</th><th scope="col">e</th><th scope="col">o</th></tr></thead>
+            <tbody id="chart"></tbody>
+          </table>
+        </div>
+        <div class="kana-panel kana-detail" id="detail" aria-label="假名发音和例句"></div>
+      </div>
+    </section>
+
+    <section id="game" aria-label="听音连连看" hidden>
+      <div class="kana-switch kana-modes" role="group" aria-label="练习范围">
+        <button type="button" data-mode="hiragana" aria-pressed="true">平假名</button>
+        <button type="button" data-mode="katakana" aria-pressed="false">片假名</button>
+        <button type="button" data-mode="mixed" aria-pressed="false">混合</button>
+      </div>
+      <div class="kana-panel kana-game">
+        <div class="kana-game-head">
+          <div><h2>听音连连看</h2><p>先点左侧的声音，再点右侧对应的假名。</p></div>
+          <button class="kana-button" type="button" id="new-round">换一组</button>
+        </div>
+        <div class="kana-game-progress">
+          <progress id="game-progress" max="6" value="0" aria-label="本轮配对进度"></progress>
+          <span id="game-count">0 / 6</span>
+        </div>
+        <div class="kana-board">
+          <div><h3>声音</h3><div id="sounds" class="kana-game-grid"></div></div>
+          <div><h3>假名</h3><div id="answers" class="kana-game-grid"></div></div>
+        </div>
+        <p id="game-feedback" class="kana-feedback" role="status" aria-atomic="true"></p>
+      </div>
+    </section>
+    <p id="audio-status" class="kana-audio-status" role="status"></p>
+    <footer class="kana-credit">语音合成 · HTS Voice “Mei” / MMDAgent Project Team · <a href="../kana-audio/LICENSE.txt">授权信息</a></footer>
+    <noscript>请开启 JavaScript 后使用假名表和听音练习。</noscript>
+  </main>
+  <script type="module" src="../kana-app.mjs"></script>
+</body>
+</html>

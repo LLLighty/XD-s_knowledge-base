@@ -1,0 +1,73 @@
+
+.kana-entry {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding:12px 14px;border:1px solid #bdd2c6;border-radius:12px;background:#e7f0ea;color:#17382d;text-decoration:none}
+.kana-entry:hover {background:#d8e9de;color:#17382d}
+.kana-entry strong,.kana-entry small {display:block}
+.kana-entry small {margin-top:3px;font-size:12px;color:#486357}
+.kana-page {--ink:#17342b;--muted:#496257;--accent:#235e4a;--line:#d8e4dc;--panel:#fff;box-sizing:border-box;margin:0;background:#f1f6f2;color:var(--ink);font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif;min-height:100vh}
+.kana-page *, .kana-page *::before, .kana-page *::after {box-sizing:inherit}
+.kana-page [hidden] {display:none!important}
+.kana-shell {max-width:1140px;margin:auto;padding:24px clamp(14px,4vw,48px) 40px}
+.kana-nav {display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.kana-nav a {color:var(--accent);text-decoration:none}
+.kana-nav a:hover {text-decoration:underline}
+.kana-hero {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin:20px 0 20px;padding:22px clamp(16px,3vw,32px);border-radius:18px;background:#173c31;color:white}
+.kana-hero h1 {margin:0;font-size:clamp(28px,4vw,40px);font-weight:740;letter-spacing:.07em}
+.kana-switch {display:flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:#e5ede8;width:fit-content;max-width:100%}
+.kana-hero .kana-switch {background:#244e40;border-color:#4a6f60}
+.kana-page button {font:inherit;cursor:pointer;color:inherit}
+.kana-page button:disabled {cursor:default}
+.kana-page :is(button,a):focus-visible {outline:3px solid #398766;outline-offset:3px}
+.kana-hero button:focus-visible {outline-color:#b5eed8}
+.kana-switch button {border:0;border-radius:8px;background:transparent;padding:7px 12px;font-size:14px;font-weight:650;white-space:nowrap}
+.kana-switch button[aria-pressed="true"] {color:white;background:var(--accent)}
+.kana-hero .kana-switch button[aria-pressed="true"] {color:var(--ink);background:#dff0e7}
+.kana-modes {margin-bottom:14px}
+.kana-study {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.kana-panel {background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(12px,2.4vw,23px)}
+.kana-chart {width:100%;table-layout:fixed;border-collapse:separate;border-spacing:4px;text-align:center}
+.kana-chart th {font-size:12px;font-weight:650;color:var(--muted)}
+.kana-chart th:first-child {width:24px}
+.kana-chart td {padding:0}
+.kana-chart td button {width:100%;display:grid;justify-items:center;align-content:center;min-height:49px;gap:1px;padding:2px;border:1px solid #e2eae4;border-radius:8px;background:#f5f8f6;line-height:1.15}
+.kana-chart td button:hover,.kana-button:hover {background:#e5efe8}
+.kana-chart td button[aria-pressed="true"] {border-color:#376b58;background:#daeee2}
+.kana-chart .kana-glyph {font-size:22px;font-weight:650}
+.kana-chart small {font-size:10px;color:var(--muted)}
+.kana-detail {position:sticky;top:14px}
+.kana-detail-head,.kana-example-head {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kana-detail-head h2 {font-size:64px;line-height:1.15;margin:0}
+.kana-detail-head p {color:var(--muted);margin:2px 0 4px}
+.kana-example {margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.kana-example h3,.kana-board h3 {font-size:14px;color:var(--muted);margin:0}
+.kana-example p {margin:5px 0 0;overflow-wrap:anywhere}
+.kana-example .kana-japanese {font-size:clamp(18px,2.3vw,23px);font-weight:650}
+.kana-example .kana-translation {font-size:14px;color:var(--muted)}
+.kana-button,.kana-tile {padding:7px 12px;border:1px solid #bbd0c3;border-radius:9px;background:#f0f6f2;font-size:14px!important;font-weight:650;white-space:nowrap}
+.kana-game {max-width:780px}
+.kana-game-head {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kana-game-head h2 {margin:0;font-size:24px}
+.kana-game-head p {margin:4px 0 0;color:var(--muted);font-size:14px}
+.kana-game-progress {display:flex;align-items:center;gap:12px;margin:17px 0 14px;font-size:14px;font-variant-numeric:tabular-nums}
+.kana-game-progress progress {flex:1;min-width:0;accent-color:var(--accent);height:12px}
+.kana-board {display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,3vw,25px)}
+.kana-game-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:7px}
+.kana-tile {min-height:53px;padding:5px}
+.kana-tile:hover {background:#e4efe8}
+.kana-tile[aria-pressed="true"] {background:#d6eee1;border-color:#38755b;box-shadow:inset 0 0 0 1px #38755b}
+.kana-tile[data-match] {background:#e3f0e8;border-color:#a7c8b5;color:#28553f}
+.kana-tile .kana-glyph {font-size:23px}
+.kana-feedback {min-height:25px;margin:14px 0 0;font-weight:650}
+.kana-feedback[data-result="wrong"],.kana-audio-status {color:#953d27}
+.kana-audio-status:empty {display:none}
+.kana-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:680px) {
+  .kana-study {display:flex;flex-direction:column-reverse}
+  .kana-detail,.kana-chart-panel {position:static;width:100%}
+  .kana-detail-head h2 {font-size:44px}
+  .kana-detail {display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+  .kana-detail-head {grid-column:1/-1}
+  .kana-example {margin-top:8px;padding-top:8px}
+  .kana-example .kana-button {padding:4px 5px}
+}
+.kana-credit {margin-top:20px;color:var(--muted);font-size:12px}
+.kana-credit a {color:var(--accent)}
