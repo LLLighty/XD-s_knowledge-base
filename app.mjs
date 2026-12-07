@@ -1,7 +1,7 @@
 import { volumes as standardVolumes, units as standardUnits, lessons as standardLessons, mediaFor, afeiLessonMedia, parseBilibili } from "./course.mjs?v=afei-parts-2";
 import { minnaLessons, minnaMediaFor } from "./minna-course.mjs?v=two-textbooks-1";
 import { getBook, putBook, openPdf, findLessonPages, makeDemo, colors, exportMarkedPdf } from "./pdf.mjs?v=two-textbooks-1";
-import { connectLessonNotes } from "./lesson-notes.mjs?v=note-diagrams-1";
+import { connectLessonNotes } from "./lesson-notes.mjs?v=pin-styles-1";
 import { completedDate, completionChanged, rememberCourse, resolveCourse, toggleLessonCompleted } from "./study-progress.mjs?v=active-textbook-1";
 
 const el = id => document.getElementById(id);

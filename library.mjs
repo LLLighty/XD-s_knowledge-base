@@ -1,7 +1,7 @@
 import * as storage from "./library-store.mjs?v=link-title-1";
 import { allowedImages, cleanTags, webUrl, matches, noteFromFile, orderedModules, toRectangle } from "./library-core.mjs";
 import { installModuleOrdering } from "./module-order.mjs";
-import { connectNotePin } from "./lesson-note-pin.mjs?v=library-note-pin-1";
+import { connectNotePin } from "./lesson-note-pin.mjs?v=pin-styles-1";
 import { connectNoteEditor } from "./note-editor.mjs?v=note-diagrams-1";
 import { mountNoteEditor } from "./note-editor-markup.mjs?v=note-diagrams-1";
 import { activeCourse, studyProgress, studyProgressChanged } from "./study-progress.mjs?v=active-textbook-1";
