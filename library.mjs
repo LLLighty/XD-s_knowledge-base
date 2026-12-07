@@ -3,11 +3,11 @@ import { allowedImages, cleanTags, webUrl, matches, noteFromFile, orderedModules
 import { installModuleOrdering } from "./module-order.mjs";
 import { connectNoteEditor } from "./note-editor.mjs?v=study-workspace-1";
 import { mountNoteEditor } from "./note-editor-markup.mjs?v=study-workspace-1";
-import { completionChanged, studyProgress } from "./study-progress.mjs?v=two-textbooks-1";
+import { activeCourse, studyProgress, studyProgressChanged } from "./study-progress.mjs?v=active-textbook-1";
 import { clearImageUrls, renderNote } from "./note-document.mjs";
 
 const legacyLesson = location.hash.match(/^#lesson-\d{1,2}$/);
-if (legacyLesson) location.replace("./snow/" + legacyLesson[0]);
+if (legacyLesson) location.replace("./snow/?course=standard" + legacyLesson[0]);
 
 const el = id => document.getElementById(id);
 const create = (tag, text, className) => {
@@ -143,14 +143,16 @@ function renderModuleTabs(module) {
 }
 
 function renderStudyProgress() {
-  for (const [id,course] of [["study","standard"],["minna","minna"]]) {
-    const {done,total,percent} = studyProgress(course);
-    el(id + "-progress-count").textContent = "已完成 " + done + " / " + total + " 课";
-    el(id + "-progress-percent").textContent = percent + "%";
-    const bar = el(id + "-progress-bar");
-    bar.max = total;
-    bar.value = done;
-  }
+  const course = activeCourse();
+  const title = course === "minna" ? "大家的日语初级进度" : "标日初级进度";
+  const {done,total,percent} = studyProgress(course);
+  el("study-progress-title").textContent = title;
+  el("study-progress-count").textContent = "已完成 " + done + " / " + total + " 课";
+  el("study-progress-percent").textContent = percent + "%";
+  el("study-progress-continue").href = "./snow/?course=" + course;
+  const bar = el("study-progress-bar");
+  bar.max = total;
+  bar.value = done;
 }
 
 function render() {
@@ -751,9 +753,11 @@ el("delete-annotation").addEventListener("click", async () => {
   } catch (error) { formError(el("annotation-form"), error.message); }
 });
 
-window.addEventListener("storage", event => { if (completionChanged(event)) renderStudyProgress(); });
+window.addEventListener("storage", event => { if (studyProgressChanged(event)) renderStudyProgress(); });
+window.addEventListener("pageshow", renderStudyProgress);
 window.addEventListener("library-sync-restored", () => void refresh().catch(() => say("无法刷新本地资料。")));
 
 if (!legacyLesson) {
+  renderStudyProgress();
   refresh().then(() => { storageReady = true; }).catch(() => say("浏览器存储不可用，无法读取或保存资料。"));
 }

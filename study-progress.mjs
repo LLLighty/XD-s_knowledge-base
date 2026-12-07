@@ -2,8 +2,28 @@ import { lessons } from "./course.mjs?v=afei-parts-2";
 
 const completionPrefix = "covered-snow:completed-";
 const minnaPrefix = "covered-snow:minna-completed-";
+const activeCourseKey = "covered-snow:active-course";
 const prefixFor = course => course === "minna" ? minnaPrefix : completionPrefix;
 const totalFor = course => course === "minna" ? 50 : lessons.length;
+
+export function activeCourse() {
+  try { return localStorage.getItem(activeCourseKey) === "minna" ? "minna" : "standard"; }
+  catch { return "standard"; }
+}
+
+export function resolveCourse(search) {
+  const requested = new URLSearchParams(search).get("course");
+  return requested === "standard" || requested === "minna" ? requested : activeCourse();
+}
+
+export function rememberCourse(course) {
+  try { localStorage.setItem(activeCourseKey, course); }
+  catch { /* The current lesson can still be opened without browser storage. */ }
+}
+
+export function studyProgressChanged(event) {
+  return event.key === activeCourseKey || completionChanged(event);
+}
 
 export function completedDate(lesson, course = "standard") {
   try {

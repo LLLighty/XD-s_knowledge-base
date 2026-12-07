@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172b29"><title>小灯的知识库</title>
-<link rel="stylesheet" href="library.css?v=two-textbooks-1"><link rel="stylesheet" href="note-editor.css?v=study-workspace-1"><script type="module" src="library.mjs?v=two-textbooks-1"></script>
+<link rel="stylesheet" href="library.css?v=active-textbook-1"><link rel="stylesheet" href="note-editor.css?v=study-workspace-1"><script type="module" src="library.mjs?v=active-textbook-1"></script>
 </head><body>
 <div class="workspace">
   <aside class="sidebar">
@@ -31,16 +31,8 @@
           <div><h2 id="study-progress-title">标日初级进度</h2><p id="study-progress-count">已完成 0 / 48 课</p></div>
           <span id="study-progress-percent">0%</span>
         </div>
-        <progress id="study-progress-bar" aria-label="标准日本语初级总体进度" value="0" max="48"></progress>
-        <a class="study-progress-link" href="snow/">继续学习</a>
-      </section>
-      <section class="study-progress" id="minna-progress" aria-labelledby="minna-progress-title">
-        <div class="study-progress-head">
-          <div><h2 id="minna-progress-title">大家的日语初级进度</h2><p id="minna-progress-count">已完成 0 / 50 课</p></div>
-          <span id="minna-progress-percent" class="study-percent">0%</span>
-        </div>
-        <progress id="minna-progress-bar" class="study-bar" aria-label="大家的日语总体进度" value="0" max="50"></progress>
-        <a class="study-progress-link" href="snow/?course=minna">继续学习</a>
+        <progress id="study-progress-bar" aria-labelledby="study-progress-title" value="0" max="48"></progress>
+        <a class="study-progress-link" id="study-progress-continue" href="snow/">继续学习</a>
       </section>
       </div>
       <header class="heading">

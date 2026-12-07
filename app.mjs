@@ -2,7 +2,7 @@ import { volumes as standardVolumes, units as standardUnits, lessons as standard
 import { minnaLessons, minnaMediaFor } from "./minna-course.mjs?v=two-textbooks-1";
 import { getBook, putBook, openPdf, findLessonPages, makeDemo, colors, exportMarkedPdf } from "./pdf.mjs?v=two-textbooks-1";
 import { connectLessonNotes } from "./lesson-notes.mjs?v=two-textbooks-1";
-import { completedDate, completionChanged, toggleLessonCompleted } from "./study-progress.mjs?v=two-textbooks-1";
+import { completedDate, completionChanged, rememberCourse, resolveCourse, toggleLessonCompleted } from "./study-progress.mjs?v=active-textbook-1";
 
 const el = id => document.getElementById(id);
 const nodes = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -12,8 +12,8 @@ const create = (tag, value, className) => {
   if (className) node.className = className;
   return node;
 };
-const minna = new URLSearchParams(location.search).get("course") === "minna";
-const course = minna ? "minna" : "standard";
+const course = resolveCourse(location.search);
+const minna = course === "minna";
 const volumes = minna ? ["大家的日语 1","大家的日语 2"] : standardVolumes;
 const lessons = minna ? minnaLessons : standardLessons;
 const perVolume = minna ? 25 : 24;
@@ -64,6 +64,7 @@ function chooseLesson(number, scroll = false) {
 }
 
 function loadRoute() {
+  rememberCourse(course);
   const match = location.hash.match(/^#lesson-(\d{1,2})$/);
   const number = match ? Number(match[1]) : read("last-lesson", 1);
   lesson = Number.isInteger(number) && number >= (minna ? 1 : 0) && number <= lessons.length ? number : 1;
@@ -630,6 +631,9 @@ if (minna) {
   document.querySelector('[data-tab="answer"]').textContent = "练习讲解";
 }
 loadRoute();
+window.addEventListener("pageshow", event => {
+  if (event.persisted) rememberCourse(course);
+});
 Promise.all([getBook(bookSlot(0)), getBook(bookSlot(1))]).then(records => {
   records.forEach((record, volume) => { if (record && !books[volume]) books[volume] = record; });
   renderLibrary();
