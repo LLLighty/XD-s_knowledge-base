@@ -139,3 +139,12 @@ body.floating-lesson-note{background:#f9fcf9;margin:0}
 .floating-lesson-note .lesson-notes{width:100%;min-height:100dvh;border:0;border-radius:0}
 .floating-lesson-note .lesson-notes-title{padding-top:12px}
 .floating-lesson-note .lesson-notes .note-content{max-height:initial;min-height:calc(100dvh - 155px)}
+
+.course-switch{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.course-switch a{border:1px solid var(--line);border-radius:6px;background:white;padding:6px 10px;text-decoration:none;font-size:.875rem;font-weight:650}
+.course-switch a[aria-current=page]{background:#2b5344;border-color:#2b5344;color:white}
+.course-audio{display:grid;gap:10px;margin:0 0 12px}
+.course-audio label{display:grid;gap:4px;color:var(--muted);font-size:.9rem}
+.course-audio audio{width:100%}
+
+.textbook-link{text-decoration:none}

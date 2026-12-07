@@ -1,4 +1,4 @@
-import { pack, restoreSnapshot, snapshot, syncDirection, unpack } from "./sync-data.mjs?v=study-workspace-1";
+import { pack, restoreSnapshot, snapshot, syncDirection, unpack } from "./sync-data.mjs?v=two-textbooks-1";
 import { github } from "./sync-github.mjs";
 
 const $ = id => document.getElementById(id);

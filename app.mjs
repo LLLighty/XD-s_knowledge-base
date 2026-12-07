@@ -1,7 +1,8 @@
-import { volumes, units, lessons, volumeOf, mediaFor, afeiLessonMedia, parseBilibili } from "./course.mjs?v=afei-parts-2";
-import { getBook, putBook, openPdf, findLessonPages, makeDemo, colors, exportMarkedPdf } from "./pdf.mjs";
-import { connectLessonNotes } from "./lesson-notes.mjs?v=study-pin-1";
-import { completedDate, completionChanged, toggleLessonCompleted } from "./study-progress.mjs?v=study-workspace-1";
+import { volumes as standardVolumes, units as standardUnits, lessons as standardLessons, mediaFor, afeiLessonMedia, parseBilibili } from "./course.mjs?v=afei-parts-2";
+import { minnaLessons, minnaMediaFor } from "./minna-course.mjs?v=two-textbooks-1";
+import { getBook, putBook, openPdf, findLessonPages, makeDemo, colors, exportMarkedPdf } from "./pdf.mjs?v=two-textbooks-1";
+import { connectLessonNotes } from "./lesson-notes.mjs?v=two-textbooks-1";
+import { completedDate, completionChanged, toggleLessonCompleted } from "./study-progress.mjs?v=two-textbooks-1";
 
 const el = id => document.getElementById(id);
 const nodes = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -11,7 +12,15 @@ const create = (tag, value, className) => {
   if (className) node.className = className;
   return node;
 };
-const key = name => "covered-snow:" + name;
+const minna = new URLSearchParams(location.search).get("course") === "minna";
+const course = minna ? "minna" : "standard";
+const volumes = minna ? ["大家的日语 1","大家的日语 2"] : standardVolumes;
+const lessons = minna ? minnaLessons : standardLessons;
+const perVolume = minna ? 25 : 24;
+const groupSize = minna ? 5 : 4;
+const volumeOf = number => number > perVolume ? 1 : 0;
+const bookSlot = volume => volume + (minna ? 2 : 0);
+const key = name => "covered-snow:" + (minna && (name === "last-lesson" || name.startsWith("answer-")) ? "minna-" : "") + name;
 
 function read(name, fallback) {
   try { return JSON.parse(localStorage.getItem(key(name))) ?? fallback; }
@@ -27,7 +36,7 @@ function write(name, value) {
 
 const message = value => { el("message").textContent = value; };
 const books = [null, null];
-const lessonNotes = connectLessonNotes();
+const lessonNotes = connectLessonNotes(course);
 const openUnits = new Set();
 let lesson = 1;
 let tab = "book";
@@ -49,7 +58,7 @@ function lessonUrl(number) {
 }
 
 function chooseLesson(number, scroll = false) {
-  if (number < 0 || number > lessons.length) return;
+  if (number < (minna ? 1 : 0) || number > lessons.length) return;
   if (location.hash !== lessonUrl(number)) location.hash = lessonUrl(number);
   if (scroll && matchMedia("(max-width: 650px)").matches) el("lesson").scrollIntoView({ block: "start" });
 }
@@ -57,9 +66,9 @@ function chooseLesson(number, scroll = false) {
 function loadRoute() {
   const match = location.hash.match(/^#lesson-(\d{1,2})$/);
   const number = match ? Number(match[1]) : read("last-lesson", 1);
-  lesson = Number.isInteger(number) && number >= 0 && number <= lessons.length ? number : 1;
+  lesson = Number.isInteger(number) && number >= (minna ? 1 : 0) && number <= lessons.length ? number : 1;
   write("last-lesson", lesson);
-  if (lesson) openUnits.add(Math.floor((lesson - 1) / 4));
+  if (lesson) openUnits.add(Math.floor((lesson - 1) / groupSize));
   renderDirectory();
   renderHeading();
   selectTab(tab);
@@ -78,9 +87,9 @@ function renderDirectory() {
     if (number === lesson) link.setAttribute("aria-current", "page");
     if (number) link.append(create("small", String(number).padStart(2, "0")));
     const title = create("span", label);
-    if (number) title.lang = "ja";
+    if (number) title.lang = minna ? "zh-CN" : "ja";
     link.append(title);
-    const completed = completedDate(number);
+    const completed = completedDate(number,course);
     if (number && completed) {
       const mark = create("span", "✓", "lesson-check");
       mark.setAttribute("aria-label","已完成");
@@ -94,8 +103,9 @@ function renderDirectory() {
     });
     return link;
   };
-  if (!volume) nav.append(lessonLink(0, "入门单元 · 日语发音"));
-  for (let unit = volume * 6; unit < (volume + 1) * 6; unit++) {
+  if (!volume && !minna) nav.append(lessonLink(0, "入门单元 · 日语发音"));
+  const groups = perVolume / groupSize;
+  for (let unit = volume * groups; unit < (volume + 1) * groups; unit++) {
     const section = create("details");
     section.open = openUnits.has(unit);
     section.addEventListener("toggle", () => {
@@ -103,9 +113,11 @@ function renderDirectory() {
       else openUnits.delete(unit);
     });
     const summary = create("summary");
-    summary.append(create("span", "第 " + (unit + 1) + " 单元 · " + units[unit], "unit-title"));
+    const first = unit * groupSize + 1;
+    const groupTitle = minna ? "第 " + first + "–" + (first + groupSize - 1) + " 课" : "第 " + (unit + 1) + " 单元 · " + standardUnits[unit];
+    summary.append(create("span",groupTitle,"unit-title"));
     const links = create("div", "", "unit-links");
-    for (let index = unit * 4; index < unit * 4 + 4; index++) links.append(lessonLink(index + 1, lessons[index]));
+    for (let index = first; index < first + groupSize; index++) links.append(lessonLink(index, lessons[index - 1]));
     section.append(summary, links);
     nav.append(section);
   }
@@ -113,17 +125,18 @@ function renderDirectory() {
 
 function renderHeading() {
   const volume = volumes[volumeOf(lesson)];
-  const unit = lesson ? "第 " + Math.ceil(lesson / 4) + " 单元" : "入门单元";
+  const unit = minna ? "" : lesson ? "第 " + Math.ceil(lesson / groupSize) + " 单元" : "入门单元";
   el("crumb").textContent = [volume, unit, lesson ? "第 " + lesson + " 课" : ""].filter(Boolean).join(" · ");
   el("lesson-title").textContent = lesson ? lessons[lesson - 1] : "日本語の発音";
-  el("previous-lesson").disabled = lesson === 0;
+  el("lesson-title").lang = minna ? "zh-CN" : "ja";
+  el("previous-lesson").disabled = lesson <= (minna ? 1 : 0);
   el("next-lesson").disabled = lesson === lessons.length;
   renderCompletion();
 }
 
 function renderCompletion() {
   el("lesson-completion").hidden = lesson === 0;
-  const date = completedDate(lesson);
+  const date = completedDate(lesson,course);
   const button = el("lesson-complete");
   button.textContent = date ? "取消完成" : "标记完成";
   button.setAttribute("aria-pressed",String(Boolean(date)));
@@ -155,16 +168,18 @@ function selectTab(value) {
 }
 
 function videoLink(item) {
-  return "https://www.bilibili.com/video/" + item.bvid + "/?p=" + item.page;
+  return "https://www.bilibili.com/video/" + item.bvid + "/?p=" + item.page + (item.start ? "&t="+item.start : "");
 }
 
 function renderMedia() {
-  const titles = { vocabulary: "单词", grammar: "语法", shadow: "视频跟读", listen: "同步练习音频", answer: "同步练习答案讲解" };
+  const titles = { vocabulary: "单词", grammar: "语法", shadow: "视频跟读", listen: minna ? "课本练习音频" : "同步练习音频", answer: minna ? "练习讲解" : "同步练习答案讲解" };
   const heading = (lesson ? "第 " + lesson + " 课" : "入门单元") + " · " + titles[tab];
   const panel = el("media");
   panel.replaceChildren(create("h3", heading));
   let item;
-  if (tab === "vocabulary" || tab === "grammar") {
+  if (minna) {
+    item = (tab === "answer" && read("answer-" + lesson, null)) || minnaMediaFor(tab,lesson);
+  } else if (tab === "vocabulary" || tab === "grammar") {
     item = afeiLessonMedia(tab, lesson);
   } else if (lesson) {
     item = (tab === "answer" && read("answer-" + lesson, null)) || mediaFor(tab, lesson);
@@ -172,16 +187,34 @@ function renderMedia() {
     item = { bvid: "BV1os411S7La", page: 1, author: "日语发音入门 · 第 1 部分" };
   }
   const actions = create("div", "", "actions");
-  if (item) {
+  if (item?.audio) {
+    panel.append(create("p",item.author));
+    const tracks = create("div","","course-audio");
+    for (const track of item.audio) {
+      const label = create("label",track.label);
+      const player = create("audio");
+      player.controls = true;
+      player.setAttribute("controlslist","nodownload");
+      player.preload = "none";
+      player.src = track.src;
+      player.setAttribute("aria-label",track.label);
+      label.append(player);
+      tracks.append(label);
+    }
+    if (item.audio.length) panel.append(tracks);
+    else panel.append(create("p","在出版社页面选择第 " + lesson + " 课播放。"));
+    actions.append(externalLink("打开出版社音频",item.href));
+  } else if (item) {
     if (item.author) panel.append(create("p", item.author));
     const video = create("iframe");
     const open = externalLink("在 B 站打开", videoLink(item));
     function playPart(part) {
       const params = new URLSearchParams({ bvid: item.bvid, page: part.page, p: part.page, autoplay: "0", danmaku: "0" });
       if (part.cid) params.set("cid", part.cid);
+      if (part.start) params.set("t",part.start);
       video.title = part.label ? heading + " · " + part.label : heading;
       video.src = "https://player.bilibili.com/player.html?" + params;
-      open.href = videoLink({ bvid: item.bvid, page: part.page });
+      open.href = videoLink({ bvid: item.bvid, page: part.page,start:part.start });
     }
     playPart(item);
     video.allow = "autoplay; fullscreen; picture-in-picture";
@@ -189,12 +222,13 @@ function renderMedia() {
     video.referrerPolicy = "strict-origin-when-cross-origin";
     panel.append(video);
     actions.append(open);
-    if (item.supplement) {
+    const supplements = item.supplements ?? (item.supplement ? [item.supplement] : []);
+    if (supplements.length) {
       const parts = create("div", "", "grammar-parts");
       parts.setAttribute("aria-label", "语法视频分集");
       const choices = [
         { page: item.page, cid: item.cid, label: "本课语法" },
-        item.supplement
+        ...supplements
       ];
       for (const part of choices) {
         const button = create("button", part.label, "secondary");
@@ -209,10 +243,10 @@ function renderMedia() {
       }
       panel.insertBefore(parts, video);
     }
-    if (!lesson) actions.append(externalLink("在 B 站看第 2 部分", videoLink({ ...item, page: 2 })));
+    if (!lesson && !minna) actions.append(externalLink("在 B 站看第 2 部分", videoLink({ ...item, page: 2 })));
   } else if (lesson && tab === "answer") {
     panel.append(create("p", "这节课暂缺对应的答案视频。可以粘贴 B 站视频链接，保存后在这里播放。"));
-    const query = "新标日 第二版 初级 同步练习 第" + lesson + "课 答案讲解";
+    const query = (minna ? "大家的日语 第二版 课后练习 第" : "新标日 第二版 初级 同步练习 第") + lesson + "课 答案讲解";
     actions.append(externalLink("在 B 站查找", "https://search.bilibili.com/all?keyword=" + encodeURIComponent(query)));
   } else {
     panel.append(create("p", lesson ? "本课暂无对应视频。" : (tab === "vocabulary" || tab === "grammar" ? "逐课单词和语法视频从第 1 课开始。" : "逐课同步练习从第 1 课开始。")));
@@ -275,9 +309,9 @@ async function importBook(file, volume) {
     const hash = await crypto.subtle.digest("SHA-256", bytes);
     const id = [...new Uint8Array(hash)].map(value => value.toString(16).padStart(2, "0")).join("");
     doc = await openPdf(bytes);
-    const starts = await findLessonPages(doc, volume, lessons).catch(() => ({}));
+    const starts = await findLessonPages(doc, volume, lessons, perVolume).catch(() => ({}));
     const record = { bytes, name: file.name, id, starts };
-    await putBook(volume, record);
+    await putBook(bookSlot(volume), record);
     const old = books[volume];
     books[volume] = { ...record, doc };
     doc = null;
@@ -327,6 +361,11 @@ async function showBook() {
   el("no-book").hidden = Boolean(record);
   el("reader").hidden = true;
   el("empty-title").textContent = "导入" + volumes[volumeOf(lesson)];
+  if (minna) {
+    const textbook = el("minna-textbook");
+    textbook.hidden = false;
+    textbook.href = "https://mlp.fltrp.com/wys/bookstore/detail?id=" + (1813 + volumeOf(lesson));
+  }
   if (!record) return;
   try {
     if (!record.doc) {
@@ -478,7 +517,7 @@ async function download() {
 
 el("lesson-complete").addEventListener("click", () => {
   try {
-    toggleLessonCompleted(lesson);
+    toggleLessonCompleted(lesson,new Date(),course);
     renderCompletion();
     renderDirectory();
   } catch { message("无法保存课程完成记录。"); }
@@ -493,7 +532,7 @@ window.addEventListener("hashchange", () => {
 for (const button of nodes("[data-volume]")) {
   button.addEventListener("click", () => {
     const volume = Number(button.dataset.volume);
-    if (volume !== volumeOf(lesson)) chooseLesson(volume * 24 + 1);
+    if (volume !== volumeOf(lesson)) chooseLesson(volume * perVolume + 1);
   });
 }
 for (const button of nodes("[data-tab]")) button.addEventListener("click", () => selectTab(button.dataset.tab));
@@ -580,8 +619,18 @@ el("remove-link").addEventListener("click", () => {
 });
 
 setColor(color);
+el("course-" + course).setAttribute("aria-current","page");
+el("directory-count").textContent = "共 " + lessons.length + " 课";
+nodes("[data-volume]").forEach((button,index) => { button.textContent = volumes[index]; });
+if (minna) {
+  el("course-subtitle").textContent = "大家的日语 · 初级 1、2 · 第二版";
+  el("course-publisher").href = "https://mlp.fltrp.com/wys/bookstore/SeriesDetail?LanguageId=1&id=13";
+  el("course-publisher").textContent = "查看外研社教材与配套资源";
+  document.querySelector('[data-tab="listen"]').textContent = "课本练习音频";
+  document.querySelector('[data-tab="answer"]').textContent = "练习讲解";
+}
 loadRoute();
-Promise.all([getBook(0), getBook(1)]).then(records => {
+Promise.all([getBook(bookSlot(0)), getBook(bookSlot(1))]).then(records => {
   records.forEach((record, volume) => { if (record && !books[volume]) books[volume] = record; });
   renderLibrary();
   if (tab === "book" && !book && books[volumeOf(lesson)]) showBook();

@@ -45,9 +45,13 @@ dialog{width:min(520px,calc(100% - 24px));padding:22px;border:1px solid var(--li
 .study-progress-head{display:contents}
 .study-progress-head h2{margin:0;font-size:1rem;font-weight:720}
 .study-progress-head p{margin:2px 0 0;color:var(--muted);font-size:.875rem}
-#study-progress-percent{color:var(--green);font-size:1.45rem;font-weight:720;line-height:1.1;font-variant-numeric:tabular-nums;justify-self:end}
-#study-progress-bar{display:block;appearance:none;width:100%;height:8px;border:0;border-radius:99px;overflow:hidden;background:#e3ece3}
-#study-progress-bar::-webkit-progress-bar{background:#e3ece3}
-#study-progress-bar::-webkit-progress-value{background:#568d73;border-radius:99px}
-#study-progress-bar::-moz-progress-bar{background:#568d73;border-radius:99px}
+#study-progress-percent,.study-percent{color:var(--green);font-size:1.45rem;font-weight:720;line-height:1.1;font-variant-numeric:tabular-nums;justify-self:end}
+#study-progress-bar,.study-bar{display:block;appearance:none;width:100%;height:8px;border:0;border-radius:99px;overflow:hidden;background:#e3ece3}
+#study-progress-bar::-webkit-progress-bar,.study-bar::-webkit-progress-bar{background:#e3ece3}
+#study-progress-bar::-webkit-progress-value,.study-bar::-webkit-progress-value{background:#568d73;border-radius:99px}
+#study-progress-bar::-moz-progress-bar,.study-bar::-moz-progress-bar{background:#568d73;border-radius:99px}
 .study-progress-link{font-size:.875rem;font-weight:650;color:var(--green);text-underline-offset:.22em;white-space:nowrap}
+
+.study-progress-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:29px}
+.study-progress-grid .study-progress{margin:0}
+@media(max-width:780px){.study-progress-grid{grid-template-columns:minmax(0,1fr)}}

@@ -3,7 +3,7 @@ import { allowedImages, cleanTags, webUrl, matches, noteFromFile, orderedModules
 import { installModuleOrdering } from "./module-order.mjs";
 import { connectNoteEditor } from "./note-editor.mjs?v=study-workspace-1";
 import { mountNoteEditor } from "./note-editor-markup.mjs?v=study-workspace-1";
-import { completionChanged, studyProgress } from "./study-progress.mjs?v=study-workspace-1";
+import { completionChanged, studyProgress } from "./study-progress.mjs?v=two-textbooks-1";
 import { clearImageUrls, renderNote } from "./note-document.mjs";
 
 const legacyLesson = location.hash.match(/^#lesson-\d{1,2}$/);
@@ -143,12 +143,14 @@ function renderModuleTabs(module) {
 }
 
 function renderStudyProgress() {
-  const {done,total,percent} = studyProgress();
-  el("study-progress-count").textContent = "已完成 " + done + " / " + total + " 课";
-  el("study-progress-percent").textContent = percent + "%";
-  const bar = el("study-progress-bar");
-  bar.max = total;
-  bar.value = done;
+  for (const [id,course] of [["study","standard"],["minna","minna"]]) {
+    const {done,total,percent} = studyProgress(course);
+    el(id + "-progress-count").textContent = "已完成 " + done + " / " + total + " 课";
+    el(id + "-progress-percent").textContent = percent + "%";
+    const bar = el(id + "-progress-bar");
+    bar.max = total;
+    bar.value = done;
+  }
 }
 
 function render() {
@@ -159,11 +161,11 @@ function render() {
   el("module-list").replaceChildren(...moduleList());
   renderModuleTabs(module);
   el("home-cover").hidden = Boolean(module);
-  el("study-progress").hidden = Boolean(module);
+  el("study-progress-grid").hidden = Boolean(module);
   renderStudyProgress();
   el("trail").textContent = "小灯的知识库 / " + name;
   el("view-title").textContent = name;
-  el("view-description").textContent = module ? module.description : "记录笔记、收藏网页，把相关内容放进同一个模块。";
+  el("view-description").textContent = module ? module.description : "";
   el("view-description").hidden = !el("view-description").textContent;
   el("manage-module").hidden = !module;
   for (const kind of document.querySelectorAll("[data-kind]")) {

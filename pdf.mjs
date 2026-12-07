@@ -66,14 +66,14 @@ function lessonNumber(title) {
   return (first ? chineseDigits.indexOf(first) : 1) * 10 + (second ? chineseDigits.indexOf(second) : 0);
 }
 
-export async function findLessonPages(doc, volume, titles) {
+export async function findLessonPages(doc, volume, titles, perVolume = 24) {
   const pages = {};
   const keys = titles.map(title => title.replace(/[\s、。，]/g, ""));
   async function scan(items) {
     for (const item of items ?? []) {
       const name = item.title.replace(/[\s、。，]/g, "");
       const number = lessonNumber(item.title) ?? (keys.findIndex(title => name.includes(title)) + 1);
-      if (item.dest && number > volume * 24 && number <= (volume + 1) * 24 && !pages[number]) {
+      if (item.dest && number > volume * perVolume && number <= (volume + 1) * perVolume && !pages[number]) {
         try {
           const dest = typeof item.dest === "string" ? await doc.getDestination(item.dest) : item.dest;
           if (dest?.length) {
@@ -135,9 +135,11 @@ export async function readBookSnapshot() {
   return new Promise((resolve, reject) => {
     const tx = db.transaction("books", "readonly");
     const store = tx.objectStore("books");
-    const upper = store.get(0);
-    const lower = store.get(1);
-    tx.oncomplete = () => resolve([upper.result ?? null, lower.result ?? null]);
+    const requests = [0,1,2,3].map(index => store.get(index));
+    tx.oncomplete = () => {
+      const books = requests.map(request => request.result ?? null);
+      resolve(books[2] || books[3] ? books : books.slice(0,2));
+    };
     tx.onabort = () => reject(tx.error);
   });
 }
@@ -149,9 +151,10 @@ export async function restoreBookSnapshot(records) {
     tx.oncomplete = () => resolve();
     tx.onabort = () => reject(tx.error);
     const store = tx.objectStore("books");
-    records.forEach((record, index) => {
+    for (let index = 0; index < 4; index++) {
+      const record = records[index];
       if (record) store.put(record, index);
       else store.delete(index);
-    });
+    }
   });
 }

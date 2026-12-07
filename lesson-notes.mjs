@@ -5,7 +5,9 @@ import { getEntry, saveLessonNote } from "./library-store.mjs?v=study-workspace-
 
 const get = id => document.getElementById(id);
 
-export function connectLessonNotes() {
+export function connectLessonNotes(course = "standard") {
+  const minna = course === "minna";
+  const namePrefix = minna ? "大家的日语" : "雪間日本語";
   mountNoteEditor(get("note-editor-mount"));
   const card = get("lesson-notes");
   const title = get("lesson-notes-title");
@@ -79,8 +81,8 @@ export function connectLessonNotes() {
     editor.reset();
     if (!visible) return;
     report("正在读取笔记…");
-    const id = "snow-lesson-note-" + number;
-    const name = number ? "雪間日本語 · 第 " + number + " 课笔记" : "雪間日本語 · 入门单元笔记";
+    const id = (minna ? "minna-lesson-note-" : "snow-lesson-note-") + number;
+    const name = namePrefix + (number ? " · 第 " + number + " 课笔记" : " · 入门单元笔记");
     try {
       await saved;
       if (request !== sequence || !visible) return;
@@ -119,8 +121,8 @@ export function connectLessonNotes() {
       void flush();
     }
   });
-  document.querySelector(".snow-actions").addEventListener("click", event => {
-    const link = event.target.closest("a");
+  document.addEventListener("click", event => {
+    const link = event.target.closest(".snow-actions a, .course-switch a");
     if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !(dirty || pending.size)) return;
     event.preventDefault();
     void flush().then(() => {

@@ -1,11 +1,13 @@
 import { lessons } from "./course.mjs?v=afei-parts-2";
 
-export const completionPrefix = "covered-snow:completed-";
-export const lessonTotal = lessons.length;
+const completionPrefix = "covered-snow:completed-";
+const minnaPrefix = "covered-snow:minna-completed-";
+const prefixFor = course => course === "minna" ? minnaPrefix : completionPrefix;
+const totalFor = course => course === "minna" ? 50 : lessons.length;
 
-export function completedDate(lesson) {
+export function completedDate(lesson, course = "standard") {
   try {
-    const value = localStorage.getItem(completionPrefix + lesson);
+    const value = localStorage.getItem(prefixFor(course) + lesson);
     const date = value ? JSON.parse(value) : null;
     return typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
   } catch { return null; }
@@ -16,10 +18,10 @@ export function localDay(date = new Date()) {
   return date.getFullYear() + "-" + part(date.getMonth()+1) + "-" + part(date.getDate());
 }
 
-export function toggleLessonCompleted(lesson, date = new Date()) {
-  if (!Number.isInteger(lesson) || lesson < 1 || lesson > lessonTotal) return null;
-  const key = completionPrefix + lesson;
-  if (completedDate(lesson)) {
+export function toggleLessonCompleted(lesson, date = new Date(), course = "standard") {
+  if (!Number.isInteger(lesson) || lesson < 1 || lesson > totalFor(course)) return null;
+  const key = prefixFor(course) + lesson;
+  if (completedDate(lesson,course)) {
     localStorage.removeItem(key);
     return null;
   }
@@ -28,12 +30,13 @@ export function toggleLessonCompleted(lesson, date = new Date()) {
   return today;
 }
 
-export function studyProgress() {
+export function studyProgress(course = "standard") {
   let done = 0;
-  for (let lesson = 1; lesson <= lessonTotal; lesson++) if (completedDate(lesson)) done++;
-  return {done,total:lessonTotal,percent:Math.round(done / lessonTotal * 1000) / 10};
+  const total = totalFor(course);
+  for (let lesson = 1; lesson <= total; lesson++) if (completedDate(lesson,course)) done++;
+  return {done,total,percent:Math.round(done / total * 1000) / 10};
 }
 
 export function completionChanged(event) {
-  return event.key === null || event.key?.startsWith(completionPrefix);
+  return event.key === null || event.key?.startsWith(completionPrefix) || event.key?.startsWith(minnaPrefix);
 }

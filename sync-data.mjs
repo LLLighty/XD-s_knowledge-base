@@ -1,10 +1,10 @@
 import { librarySnapshot, restoreLibrary } from "./library-store.mjs";
-import { readBookSnapshot, restoreBookSnapshot } from "./pdf.mjs";
+import { readBookSnapshot, restoreBookSnapshot } from "./pdf.mjs?v=two-textbooks-1";
 import { allowedImages } from "./library-core.mjs";
 
 const encoder = new TextEncoder();
 const chunksSize = 4 * 1024 * 1024;
-const prefsKey = /^covered-snow:(?:marks:|start:|answer-|completed-)/;
+const prefsKey = /^covered-snow:(?:marks:|start:|answer-|completed-|minna-(?:answer-|completed-))/;
 
 export function toBase64(bytes) {
   let text = "";
@@ -93,7 +93,7 @@ export function referencedChunks(manifest) {
 }
 
 export function validateManifest(data) {
-  if (data?.version !== 1 || !data.library || !Array.isArray(data.books) || data.books.length !== 2 ||
+  if (data?.version !== 1 || !data.library || !Array.isArray(data.books) || ![2,4].includes(data.books.length) ||
       !Array.isArray(data.prefs) || !["modules","entries","snapshots"].every(name => Array.isArray(data.library[name]))) {
     throw new Error("云端资料版本无法读取。");
   }
