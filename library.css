@@ -33,6 +33,7 @@ dialog{width:min(520px,calc(100% - 24px));padding:22px;border:1px solid var(--li
 
 .document-dialog .entry-title-field input{font-size:1.2rem;font-weight:700;padding:9px 11px}
 
+.wordmark > span{flex:none}
 .home-cover{position:relative;isolation:isolate;display:grid;align-content:center;min-height:clamp(220px,25vw,320px);margin-bottom:clamp(28px,4vw,50px);padding:24px clamp(24px,5vw,70px);overflow:hidden;border:1px solid #28433b;border-radius:12px;background:#142b27}
 .cover-photo{position:absolute;z-index:-2;inset:0 0 0 auto;width:72%;height:100%;object-fit:cover;object-position:50% 50%}
 .home-cover::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(92deg,#142b27 0%,#142b27 23%,#142b27d9 38%,#142b274d 66%,#10241f21 100%),linear-gradient(0deg,#10241f72,transparent 52%)}

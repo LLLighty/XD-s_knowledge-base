@@ -165,7 +165,7 @@ function render() {
   el("home-cover").hidden = Boolean(module);
   el("study-progress-grid").hidden = Boolean(module);
   renderStudyProgress();
-  el("trail").textContent = "小灯的知识库 / " + name;
+  el("trail").textContent = document.title + " / " + name;
   el("view-title").textContent = name;
   el("view-description").textContent = module ? module.description : "";
   el("view-description").hidden = !el("view-description").textContent;
