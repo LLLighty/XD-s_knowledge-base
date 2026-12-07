@@ -131,6 +131,21 @@ export function saveEntries(entries) {
   });
 }
 
+export function updateLinkTitle(previous, name) {
+  return transaction(["entries"], "readwrite", (store, finish) => {
+    const table = store("entries");
+    const lookup = table.get(previous.id);
+    lookup.onsuccess = () => {
+      const entry = lookup.result;
+      if (!entry || entry.kind !== "link" || entry.url !== previous.url || entry.name !== previous.name ||
+          entry.linkTitleMode !== previous.linkTitleMode) return;
+      const updated = {...entry, name, linkTitleMode:"automatic"};
+      table.put(updated);
+      finish(updated);
+    };
+  });
+}
+
 export function deleteEntry(id) {
   return transaction(["entries", "snapshots"], "readwrite", store => {
     const snapshots = store("snapshots");

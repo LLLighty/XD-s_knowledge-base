@@ -4,6 +4,7 @@ import { installModuleOrdering } from "./module-order.mjs";
 import { connectNoteEditor } from "./note-editor.mjs?v=study-workspace-1";
 import { mountNoteEditor } from "./note-editor-markup.mjs?v=study-workspace-1";
 import { activeCourse, studyProgress, studyProgressChanged } from "./study-progress.mjs?v=active-textbook-1";
+import { isAutomaticTitle, readLinkTitle } from "./link-title.mjs";
 import { clearImageUrls, renderNote } from "./note-document.mjs";
 
 const legacyLesson = location.hash.match(/^#lesson-\d{1,2}$/);
@@ -40,6 +41,8 @@ const thumbnailUrls = [];
 const entryLabels = { note:"笔记", link:"链接", media:"附件" };
 let editingEntry = null;
 let entryKind = "note";
+let titleLookup;
+const checkedLinkTitles = new Map();
 let activeEntry = null;
 let activeSnapshot = null;
 let previewUrl;
@@ -282,6 +285,8 @@ function setEntryTabs(selected = "") {
 
 function showEditor(kind, item) {
   if (!storageReady) return;
+  titleLookup?.abort();
+  el("entry-status").hidden = true;
   editingEntry = item ?? null;
   entryKind = kind;
   const isLink = kind === "link";
@@ -295,8 +300,9 @@ function showEditor(kind, item) {
   el("entry-url").required = isLink;
   el("entry-url").value = item?.url ?? "";
   el("entry-name").required = kind === "note";
-  el("entry-name").value = item?.name ?? "";
-  el("entry-name").placeholder = isMedia ? "留空时使用文件名" : isLink ? "留空时使用网页域名" : "输入笔记标题";
+  const existingUrl = isLink && item ? webUrl(item.url) : null;
+  el("entry-name").value = existingUrl && isAutomaticTitle(item, existingUrl) ? "" : item?.name ?? "";
+  el("entry-name").placeholder = isMedia ? "留空时使用文件名" : isLink ? "留空时尝试读取原网页标题" : "输入笔记标题";
   el("entry-tags").value = item?.tags.join("，") ?? "";
   const isNote = kind === "note";
   el("entry-dialog").classList.toggle("document-dialog",isNote);
@@ -322,7 +328,23 @@ async function confirmDelete(title, description) {
   return close;
 }
 
-async function viewEntry(id) {
+async function repairLinkTitle(item) {
+  const url = webUrl(item.url);
+  if (!url || item.name !== url.hostname || !isAutomaticTitle(item, url) ||
+      checkedLinkTitles.get(item.id) === url.href) return;
+  checkedLinkTitles.set(item.id, url.href);
+  const name = await readLinkTitle(url);
+  if (!name) return;
+  const updated = await storage.updateLinkTitle(item, name);
+  if (!updated) return;
+  await refresh();
+  if (activeEntry === item) {
+    activeEntry = updated;
+    el("detail-title").textContent = updated.name;
+  }
+}
+
+async function viewEntry(id, repairTitle = true) {
   const item = all.entries.find(entry => entry.id === id);
   if (!item) return;
   activeEntry = item;
@@ -349,6 +371,7 @@ async function viewEntry(id) {
   say("", "capture-status");
   if (!el("detail-dialog").open) el("detail-dialog").showModal();
   if (isLink) {
+    if (repairTitle) void repairLinkTitle(item).catch(() => {});
     try { await renderSnapshots(id); }
     catch { say("无法读取快照。", "capture-status"); }
   }
@@ -641,18 +664,47 @@ el("entry-form").addEventListener("submit", event => {
       if (!allowedImages.has(file.type) && file.type !== "application/pdf") throw new Error("支持 PNG、JPG、WebP、GIF、AVIF 和 PDF。");
       attachment = {file,fileName};
     }
-    const name = (el("entry-name").value.trim() || url?.hostname || fileName || "").slice(0,180);
-    if (!name) throw new Error("请输入标题。");
+    const typedName = el("entry-name").value.trim();
     const id = editingEntry?.id ?? uid();
+    const current = editingEntry;
     const content = entryKind === "note" ? noteEditor.value() : { body:el("entry-body").value };
-    await storage.saveEntries([{
-      id, kind:entryKind, name, url:url?.href ?? "", module:el("entry-module").value,
+    const entry = {
+      id, kind:entryKind, url:url?.href ?? "", module:el("entry-module").value,
       tab:el("entry-tab").value, tags:cleanTags(el("entry-tags").value),
       updated:timestamp(), ...content, ...attachment
-    }]);
+    };
+    let fetchedName;
+    if (url) {
+      entry.linkTitleMode = typedName ? "custom" : "automatic";
+      if (!typedName) {
+        if (current?.url === url.href && current.name !== url.hostname && isAutomaticTitle(current, url)) {
+          fetchedName = current.name;
+        } else {
+          const lookup = new AbortController();
+          titleLookup = lookup;
+          const status = el("entry-status");
+          status.textContent = "正在读取网页标题…";
+          status.hidden = false;
+          try { fetchedName = await readLinkTitle(url, lookup.signal); }
+          finally {
+            if (titleLookup === lookup) {
+              titleLookup = undefined;
+              status.hidden = true;
+            }
+          }
+          if (lookup.signal.aborted || !el("entry-dialog").open) return;
+        }
+      }
+    }
+    entry.name = (typedName || fetchedName || url?.hostname || fileName || "").slice(0,180);
+    if (!entry.name) throw new Error("请输入标题。");
+    await storage.saveEntries([entry]);
     el("entry-dialog").close();
     await refresh();
-    await viewEntry(id);
+    await viewEntry(id, false);
+    if (url && !typedName && !fetchedName) {
+      say("未能读取原网页标题，已用域名保存。可编辑标题或稍后重试。", "capture-status");
+    }
   });
 });
 el("edit-entry").addEventListener("click", () => { if (activeEntry) showEditor(activeEntry.kind, activeEntry); });
@@ -666,7 +718,11 @@ el("delete-entry").addEventListener("click", async () => {
     say("已删除内容。");
   } catch (error) { say(error.message); }
 });
-el("entry-dialog").addEventListener("close", () => noteEditor.reset());
+el("entry-dialog").addEventListener("close", () => {
+  if (el("entry-dialog").open) return;
+  titleLookup?.abort();
+  noteEditor.reset();
+});
 el("detail-dialog").addEventListener("close", () => {
   activeEntry = null;
   showEntryMedia(null);
