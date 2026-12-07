@@ -68,3 +68,8 @@ dialog{width:min(520px,calc(100% - 24px));padding:22px;border:1px solid var(--li
 .floating-library-note .note-content{min-height:220px;max-height:none}
 .floating-library-note #entry-form .dialog-footer{position:sticky;bottom:0;background:#f8fbf8;padding:9px 0;z-index:1}
 .floating-library-note #entry-form .error:not(:empty){margin:0 0 10px}
+
+#sync-dialog .sync-auto-option{display:flex;align-items:center;gap:8px;margin:10px 0}
+#sync-auto{display:inline-block;width:auto;margin:0;accent-color:#285546}
+#sync-schedule:empty,#sync-last:empty{display:none}
+#sync-repo-name{overflow-wrap:anywhere}

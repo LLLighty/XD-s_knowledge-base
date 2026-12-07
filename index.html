@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172b29"><title lang="en">XD’s knowledge base</title>
-<link rel="stylesheet" href="library.css?v=library-note-pin-1"><link rel="stylesheet" href="note-editor.css?v=note-diagrams-1"><script type="module" src="library.mjs?v=note-diagrams-1"></script>
+<link rel="stylesheet" href="library.css?v=hourly-sync-1"><link rel="stylesheet" href="note-editor.css?v=note-diagrams-1"><script type="module" src="library.mjs?v=note-diagrams-1"></script>
 </head><body>
 <div class="workspace">
   <aside class="sidebar">
@@ -142,13 +142,18 @@
 <dialog id="sync-dialog">
   <div class="dialog-header"><h2>云同步</h2><button type="button" class="icon close" aria-label="关闭">×</button></div>
   <form id="sync-connect">
-    <p>用你的 GitHub 仓库访问令牌连接小灯的知识库。每台电脑都可以连接同一个私有资料仓库。</p>
-    <p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">创建 GitHub 访问令牌</a>。选择 <code>covered-snow-data</code> 单个仓库，并给 <strong>Contents</strong> 设置 <strong>Read and write</strong>。</p>
+    <p>输入独立的私有资料仓库，换电脑时使用同一个仓库。</p>
+    <label>私有资料仓库<input id="sync-repo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="LLLighty/covered-snow-data"></label>
+    <p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">创建 GitHub 访问令牌</a>时，只授权上方填写的仓库，将 <strong>Contents</strong> 设为 <strong>Read and write</strong>。</p>
     <label>GitHub 访问令牌<input id="sync-token" type="password" autocomplete="off" spellcheck="false" required placeholder="github_pat_…"></label>
     <div class="dialog-footer"><button type="submit" class="primary">连接并同步</button></div>
   </form>
   <section id="sync-connected" hidden>
-    <p>已连接私有资料库。换电脑前，点「立即同步」保存这台电脑的修改。</p>
+    <p>已连接 <strong id="sync-repo-name"></strong></p>
+    <label class="sync-auto-option"><input id="sync-auto" type="checkbox" checked> 每小时自动同步</label>
+    <p class="help">自动同步在这个页面保持打开和连接时运行。刷新或关页后需要重新连接，令牌只保留在当前页面。</p>
+    <p id="sync-schedule" class="help"></p>
+    <p id="sync-last" class="help"></p>
     <div class="button-row"><button class="primary" type="button" id="sync-run">立即同步</button><button class="secondary" type="button" id="sync-disconnect">断开连接</button></div>
   </section>
   <p id="sync-message" role="status"></p>
@@ -160,5 +165,5 @@
     </div>
   </section>
 </dialog>
-<script type="module" src="sync-ui.mjs?v=two-textbooks-1"></script>
+<script type="module" src="sync-ui.mjs?v=hourly-sync-1"></script>
 </body></html>

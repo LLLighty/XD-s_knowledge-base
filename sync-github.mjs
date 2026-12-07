@@ -1,14 +1,24 @@
 import { blobSha, fromBase64, referencedChunks, toBase64, validateManifest } from "./sync-data.mjs";
 
-const base = "https://api.github.com/repos/LLLighty/covered-snow-data";
+const pagesRepo = "lllighty/xd-s_knowledge-base";
 const decoder = new TextDecoder("utf-8", { fatal:true });
 const manifestPath = "library-sync.json";
 
 export class CloudError extends Error {
-  constructor(message, status) { super(message); this.status = status; }
+  constructor(message, status, code) { super(message); this.status = status; this.code = code; }
 }
 
-export function github(token) {
+export function repositoryName(value) {
+  const name = value.trim();
+  if (!/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?\/[a-z\d._-]{1,100}$/i.test(name)) return "";
+  const [,repo] = name.split("/");
+  return repo === "." || repo === ".." ? "" : name;
+}
+
+export function github(name, token) {
+  let selected = repositoryName(name);
+  if (!selected) throw new Error("私有资料仓库名称无效。");
+  const base = "https://api.github.com/repos/" + selected.split("/").map(encodeURIComponent).join("/");
   async function request(path, method = "GET", data) {
     const response = await fetch(base + path, {
       method,
@@ -24,7 +34,7 @@ export function github(token) {
     });
     if (!response.ok) {
       if (response.status === 401) throw new CloudError("令牌无效或已过期，请重新连接。", 401);
-      if (response.status === 404) throw new CloudError("令牌无法访问私有仓库。请确认已选中 covered-snow-data。", 404);
+      if (response.status === 404) throw new CloudError("令牌无法访问所选仓库。请核对仓库名称，以及令牌的仓库授权范围。", 404);
       if (response.status === 403 || response.status === 429) throw new CloudError("GitHub 暂时拒绝此操作。请检查 Contents 读写权限，或稍后重试。", response.status);
       throw new CloudError("GitHub 同步请求失败（HTTP " + response.status + "）。", response.status);
     }
@@ -39,11 +49,23 @@ export function github(token) {
 
   async function head() {
     const repo = await request("");
-    if (!repo.private || repo.full_name.toLowerCase() !== "lllighty/covered-snow-data") {
-      throw new Error("同步只允许使用小灯的知识库的私有仓库。");
+    if (repo.full_name?.toLowerCase() !== selected.toLowerCase() || !Number.isSafeInteger(repo.id)) {
+      throw new CloudError("GitHub 返回的仓库与输入名称不一致。请检查仓库名称。", null, "repository");
     }
+    if (repo.full_name.toLowerCase() === pagesRepo || repo.has_pages) {
+      throw new CloudError("这个仓库用于发布 GitHub Pages。请选择单独的私有资料仓库。", null, "repository");
+    }
+    if (repo.private !== true || (repo.visibility && repo.visibility !== "private")) {
+      throw new CloudError("这个仓库不是私有仓库。请选择私有资料仓库。", null, "repository");
+    }
+    selected = repo.full_name;
     const branch = repo.default_branch.split("/").map(encodeURIComponent).join("/");
-    const ref = await request("/git/ref/heads/" + branch);
+    let ref;
+    try { ref = await request("/git/ref/heads/" + branch); }
+    catch (error) {
+      if (error.status === 409) throw new CloudError("仓库尚未初始化。请先在 GitHub 为它创建 README，再连接。", 409, "repository");
+      throw error;
+    }
     const commit = await request("/git/commits/" + ref.object.sha);
     const tree = await request("/git/trees/" + commit.tree.sha);
     if (tree.truncated) throw new Error("云端目录过大，无法读取。");
@@ -55,7 +77,7 @@ export function github(token) {
       if (await blobSha(bytes) !== source.sha) throw new Error("云端资料未通过校验。");
       manifest = validateManifest(JSON.parse(decoder.decode(bytes)));
     }
-    return { branch, commit:ref.object.sha, tree:commit.tree.sha, sha:source?.sha ?? null, manifest };
+    return { id:repo.id, repo:repo.full_name, branch, commit:ref.object.sha, tree:commit.tree.sha, sha:source?.sha ?? null, manifest };
   }
 
   async function writeBlob(bytes, sha) {
@@ -88,5 +110,5 @@ export function github(token) {
       throw error;
     }
   }
-  return { head, readBlob, upload };
+  return { get repo() { return selected; }, head, readBlob, upload };
 }
