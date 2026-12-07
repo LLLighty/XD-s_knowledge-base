@@ -1,6 +1,7 @@
 import * as storage from "./library-store.mjs?v=link-title-1";
 import { allowedImages, cleanTags, webUrl, matches, noteFromFile, orderedModules, toRectangle } from "./library-core.mjs";
 import { installModuleOrdering } from "./module-order.mjs";
+import { connectNotePin } from "./lesson-note-pin.mjs?v=library-note-pin-1";
 import { connectNoteEditor } from "./note-editor.mjs?v=study-workspace-1";
 import { mountNoteEditor } from "./note-editor-markup.mjs?v=study-workspace-1";
 import { activeCourse, studyProgress, studyProgressChanged } from "./study-progress.mjs?v=active-textbook-1";
@@ -10,7 +11,8 @@ import { clearImageUrls, renderNote } from "./note-document.mjs";
 const legacyLesson = location.hash.match(/^#lesson-\d{1,2}$/);
 if (legacyLesson) location.replace("./snow/?course=standard" + legacyLesson[0]);
 
-const el = id => document.getElementById(id);
+const entryForm = document.getElementById("entry-form");
+const el = id => document.getElementById(id) ?? entryForm.querySelector("#" + id);
 const create = (tag, text, className) => {
   const node = document.createElement(tag);
   if (text) node.textContent = text;
@@ -41,6 +43,35 @@ const thumbnailUrls = [];
 const entryLabels = { note:"笔记", link:"链接", media:"附件" };
 let editingEntry = null;
 let entryKind = "note";
+const entryDialog = el("entry-dialog");
+const entryPin = connectNotePin({
+  panel:entryForm,
+  button:el("entry-pin"),
+  placeholder:el("entry-pin-placeholder"),
+  returnButton:el("entry-pin-return"),
+  status:el("entry-pin-status"),
+  linkDialog:el("note-link-dialog"),
+  windowTitle:"小灯的知识库 · 笔记",
+  windowClass:"floating-library-note",
+  windowSize:{width:500,height:680},
+  canPin:() => entryDialog.open && entryKind === "note",
+  onMove(pinned) {
+    entryDialog.classList.toggle("entry-is-pinned",pinned);
+    el("entry-close").setAttribute("aria-label", pinned ? "收回笔记" : "关闭");
+    noteEditor.followDocument();
+    el(pinned ? "entry-name" : "entry-pin").focus();
+  }
+});
+
+el("entry-close").addEventListener("click", () => {
+  if (entryPin.isPinned()) entryPin.close();
+  else entryDialog.close();
+});
+entryDialog.addEventListener("cancel", event => {
+  if (!entryPin.isPinned()) return;
+  event.preventDefault();
+  entryPin.close();
+});
 let titleLookup;
 const checkedLinkTitles = new Map();
 let activeEntry = null;
@@ -305,7 +336,9 @@ function showEditor(kind, item) {
   el("entry-name").placeholder = isMedia ? "留空时使用文件名" : isLink ? "留空时尝试读取原网页标题" : "输入笔记标题";
   el("entry-tags").value = item?.tags.join("，") ?? "";
   const isNote = kind === "note";
-  el("entry-dialog").classList.toggle("document-dialog",isNote);
+  el("entry-pin").hidden = !isNote;
+  el("entry-pin-status").textContent = "";
+  entryDialog.classList.toggle("document-dialog",isNote);
   el("entry-plain-field").hidden = isNote;
   el("entry-body").value = isNote ? "" : item?.body ?? "";
   el("note-editor").hidden = !isNote;
@@ -649,7 +682,12 @@ el("remove-tab").addEventListener("click", async () => {
   } catch (error) { formError(el("tab-form"),error.message); }
 });
 
-el("entry-form").addEventListener("submit", event => {
+entryForm.addEventListener("keydown", event => {
+  if (entryKind !== "note" || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
+  event.preventDefault();
+  entryForm.requestSubmit();
+});
+entryForm.addEventListener("submit", event => {
   event.preventDefault();
   void formSave(event.currentTarget, async () => {
     const url = entryKind === "link" ? webUrl(el("entry-url").value) : null;
@@ -699,7 +737,8 @@ el("entry-form").addEventListener("submit", event => {
     entry.name = (typedName || fetchedName || url?.hostname || fileName || "").slice(0,180);
     if (!entry.name) throw new Error("请输入标题。");
     await storage.saveEntries([entry]);
-    el("entry-dialog").close();
+    entryPin.close();
+    entryDialog.close();
     await refresh();
     await viewEntry(id, false);
     if (url && !typedName && !fetchedName) {
@@ -718,8 +757,9 @@ el("delete-entry").addEventListener("click", async () => {
     say("已删除内容。");
   } catch (error) { say(error.message); }
 });
-el("entry-dialog").addEventListener("close", () => {
-  if (el("entry-dialog").open) return;
+entryDialog.addEventListener("close", () => {
+  if (entryDialog.open) return;
+  entryPin.close();
   titleLookup?.abort();
   noteEditor.reset();
 });
