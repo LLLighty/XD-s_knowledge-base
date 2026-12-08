@@ -9,6 +9,7 @@ import { isAutomaticTitle, readLinkTitle } from "./link-title.mjs";
 import { createDocumentReader } from "./document-reader.mjs?v=picture-notes-1";
 import { cleanNote, clearImageUrls, noteText, renderNote } from "./note-document.mjs?v=notebook-1";
 import { offerMarkRemoval } from "./mark-menu.mjs";
+import { displayEmoji, validateEmoji } from "./site-icons.mjs";
 
 const legacyLesson = location.hash.match(/^#lesson-\d{1,2}$/);
 if (legacyLesson) location.replace("./snow/?course=standard" + legacyLesson[0]);
@@ -139,7 +140,7 @@ function moduleList() {
     const row = create("div", "", "module-row");
     row.dataset.moduleId = item.id;
     const node = button("", "nav-item", () => navigate(item.id));
-    const glyph = create("span", "▱");
+    const glyph = create("span", displayEmoji(item.emoji,"▱"));
     glyph.setAttribute("aria-hidden", "true");
     node.append(glyph, document.createTextNode(item.name));
     if (item.id === filter.module) node.setAttribute("aria-current", "page");
@@ -347,12 +348,18 @@ async function formSave(form, work) {
   finally { submit.disabled = false; }
 }
 
+function updateModuleIcon() {
+  el("module-icon-preview").textContent = displayEmoji(el("module-icon").value,"▱");
+}
+
 function showModule(module) {
   if (!storageReady) return;
   editingModule = module ?? null;
   el("module-title").textContent = module ? "编辑模块" : "新建模块";
   el("module-name").value = module?.name ?? "";
   el("module-description").value = module?.description ?? "";
+  el("module-icon").value = displayEmoji(module?.emoji,"");
+  updateModuleIcon();
   el("remove-module").hidden = !module || all.entries.some(item => item.module === module.id);
   formError(el("module-form"));
   el("module-dialog").showModal();
@@ -788,6 +795,7 @@ el("note-files").addEventListener("change", event => {
   void importNotes(files, filter.module, filter.tab ?? "");
 });
 
+el("module-icon").addEventListener("input",updateModuleIcon);
 el("module-form").addEventListener("submit", event => {
   event.preventDefault();
   void formSave(event.currentTarget, async () => {
@@ -795,7 +803,8 @@ el("module-form").addEventListener("submit", event => {
     if (!name) throw new Error("请输入模块名称。");
     if (all.modules.some(item => item.id !== editingModule?.id && item.name.toLocaleLowerCase() === name.toLocaleLowerCase())) throw new Error("已有同名模块。");
     const id = editingModule?.id ?? uid();
-    await storage.saveModule({ id, name, description:el("module-description").value.trim() });
+    const emoji = validateEmoji(el("module-icon").value);
+    await storage.saveModule({ id, name, emoji, description:el("module-description").value.trim() });
     el("module-dialog").close();
     if (filter.module !== id) filter.tab = null;
     notebooks.visible = false;

@@ -1,4 +1,4 @@
-import { blobSha, fromBase64, referencedChunks, toBase64, validateManifest } from "./sync-data.mjs?v=document-reader-1";
+import { blobSha, fromBase64, referencedChunks, toBase64, validateManifest } from "./sync-data.mjs?v=emoji-icons-1";
 
 const pagesRepo = "lllighty/xd-s_knowledge-base";
 const decoder = new TextDecoder("utf-8", { fatal:true });

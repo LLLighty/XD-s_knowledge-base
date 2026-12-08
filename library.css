@@ -82,3 +82,10 @@ dialog{width:min(520px,calc(100% - 24px));padding:22px;border:1px solid var(--li
 .notebook-sections button[aria-pressed="true"]{background:#285546;color:white;border-color:#285546}
 .notebook-pager{justify-content:center}
 .entry-notebook-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+
+.sidebar-settings{margin-top:auto}
+.sidebar-settings .sync-nav{margin-top:0}
+.icon-input-row{display:flex;align-items:center;gap:8px;margin-top:4px}
+.icon-input-row>span{display:grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid var(--line);border-radius:8px;background:#f2f7f2;font:1.25rem "Segoe UI Emoji","Apple Color Emoji",sans-serif}
+.icon-input-row input{margin:0;min-width:0}
+@media(max-width:690px){.sidebar-settings{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}}

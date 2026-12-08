@@ -1,5 +1,5 @@
-import { pack, restoreSnapshot, snapshot, syncDirection, unpack } from "./sync-data.mjs?v=document-reader-1";
-import { github, repositoryName } from "./sync-github.mjs?v=document-reader-1";
+import { pack, restoreSnapshot, snapshot, syncDirection, unpack } from "./sync-data.mjs?v=emoji-icons-1";
+import { github, repositoryName } from "./sync-github.mjs?v=emoji-icons-1";
 
 const $ = id => document.getElementById(id);
 const dialog = $("sync-dialog");
