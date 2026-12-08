@@ -89,3 +89,18 @@ dialog{width:min(520px,calc(100% - 24px));padding:22px;border:1px solid var(--li
 .icon-input-row>span{display:grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid var(--line);border-radius:8px;background:#f2f7f2;font:1.25rem "Segoe UI Emoji","Apple Color Emoji",sans-serif}
 .icon-input-row input{margin:0;min-width:0}
 @media(max-width:690px){.sidebar-settings{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}}
+
+#batch-entry-dialog{width:min(680px,calc(100% - 24px))}
+.batch-modes{width:fit-content;margin-bottom:11px}
+.batch-drop{padding:12px;border:1px dashed #a3beaa;border-radius:8px;background:#f3f8f4}
+.batch-drop input{margin-block:7px}
+#batch-summary{margin:7px 0 3px}
+#batch-summary:empty,#batch-status:empty{display:none}
+.batch-queue{list-style:none;padding:0;margin:7px 0;max-height:205px;overflow:auto}
+.batch-queue-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:9px;padding:5px 4px;border-bottom:1px solid var(--line);font-size:.9rem}
+.batch-queue-row span{overflow-wrap:anywhere}
+.batch-queue-row small{color:var(--muted)}
+.batch-queue-row .batch-skipped{color:#a34c36}
+.batch-destinations{display:grid;grid-template-columns:1fr 1fr;gap:0 11px}
+#batch-status{margin:9px 0 0;color:#285546}
+@media(max-width:520px){.batch-destinations{grid-template-columns:minmax(0,1fr)}}

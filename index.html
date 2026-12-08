@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172b29"><title lang="en">XD’s knowledge base</title>
-<link rel="stylesheet" href="library.css?v=emoji-icons-1"><link rel="stylesheet" href="note-editor.css?v=notebook-1"><link rel="stylesheet" href="document-reader.css?v=picture-notes-1"><script type="module" src="library.mjs?v=emoji-icons-1"></script>
+<link rel="stylesheet" href="library.css?v=batch-entry-1"><link rel="stylesheet" href="note-editor.css?v=notebook-1"><link rel="stylesheet" href="document-reader.css?v=picture-notes-1"><script type="module" src="library.mjs?v=batch-entry-1"></script>
 </head><body>
 <div class="workspace">
   <aside class="sidebar">
@@ -46,6 +46,7 @@
           <button class="secondary" id="import-notes" title="导入 Markdown（.md）或纯文本（.txt）">导入笔记</button>
           <button class="secondary" id="add-link">添加链接</button>
           <button class="secondary" id="import-media">上传图片 / PDF / Word</button>
+          <button class="secondary" id="batch-entry" type="button">批量导入 / 创建</button>
           <button class="primary" id="add-note">新建笔记</button>
         </div>
       </header>
@@ -77,6 +78,37 @@
     </div>
   </main>
 </div>
+
+<dialog id="batch-entry-dialog" aria-labelledby="batch-heading">
+<form>
+  <div class="dialog-header"><h2 id="batch-heading">批量导入 / 创建</h2><button type="button" id="batch-close" class="icon" aria-label="关闭">×</button></div>
+  <div class="segmented batch-modes" role="group" aria-label="创建方式">
+    <button type="button" data-batch-mode="files" aria-pressed="true">导入文件</button>
+    <button type="button" data-batch-mode="titles" aria-pressed="false">按标题创建</button>
+  </div>
+  <section id="batch-file-panel">
+    <label id="batch-drop" class="batch-drop">选择多个文件或拖到这里
+      <input type="file" id="batch-files" multiple accept=".md,.markdown,.txt,.pdf,.docx,.png,.jpg,.jpeg,.webp,.gif,.avif,text/markdown,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg,image/webp,image/gif,image/avif">
+      <span class="optional">支持 Markdown、TXT、PDF、Word（.docx）和图片</span>
+    </label>
+    <p id="batch-summary" class="help" aria-live="polite"></p>
+    <ul id="batch-queue" class="batch-queue" aria-label="待导入文件" hidden></ul>
+  </section>
+  <section id="batch-title-panel" hidden>
+    <label>笔记标题<textarea id="batch-titles" rows="5" placeholder="每行一个标题"></textarea></label>
+  </section>
+  <div class="batch-destinations">
+    <label>所属模块<select id="batch-module"></select></label>
+    <label>模块页签<select id="batch-tab"></select></label>
+    <label>归入笔记本<select id="batch-notebook"></select></label>
+    <label>笔记本分区<select id="batch-section"></select></label>
+  </div>
+  <label>统一标签 <span class="optional">选填，用逗号分隔</span><input id="batch-tags" placeholder="如：项目资料，待阅读"></label>
+  <p id="batch-status" role="status"></p>
+  <p id="batch-error" class="error" role="alert"></p>
+  <div class="dialog-footer"><button type="submit" class="primary">导入文件</button></div>
+</form>
+</dialog>
 
 <dialog id="icon-dialog" aria-labelledby="icon-dialog-title">
 <form>
@@ -205,5 +237,5 @@
     </div>
   </section>
 </dialog>
-<script type="module" src="sync-ui.mjs?v=emoji-icons-1"></script>
+<script type="module" src="sync-ui.mjs?v=batch-entry-1"></script>
 </body></html>

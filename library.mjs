@@ -10,6 +10,7 @@ import { createDocumentReader } from "./document-reader.mjs?v=picture-notes-1";
 import { cleanNote, clearImageUrls, noteText, renderNote } from "./note-document.mjs?v=notebook-1";
 import { offerMarkRemoval } from "./mark-menu.mjs";
 import { displayEmoji, validateEmoji } from "./site-icons.mjs";
+import { connectBatchEntry } from "./batch-entry.mjs";
 
 const legacyLesson = location.hash.match(/^#lesson-\d{1,2}$/);
 if (legacyLesson) location.replace("./snow/?course=standard" + legacyLesson[0]);
@@ -201,6 +202,17 @@ function renderStudyProgress() {
   bar.value = done;
 }
 
+const batchEntry = connectBatchEntry({
+  data:() => all,
+  defaults() {
+    const book = notebooks.visible ? getNotebook(notebooks.id) : null;
+    return {module:book?.module ?? filter.module,tab:book?.tab ?? filter.tab,
+      notebook:book?.id,section:book ? notebooks.section : null};
+  },
+  save:storage.saveEntries,
+  updated:refresh
+});
+
 function renderNotebooks(book) {
   el("notebook-controls").hidden = !notebooks.visible;
   if (!notebooks.visible) return;
@@ -246,11 +258,11 @@ function render() {
   el("import-media").hidden = notebookMode;
   el("add-note").hidden = notebookMode && Boolean(book);
   el("import-notes").hidden = notebookMode && Boolean(book);
-  document.querySelector(".segmented").hidden = notebookMode;
+  document.querySelector(".filters .segmented").hidden = notebookMode;
   for (const kind of document.querySelectorAll("[data-kind]")) {
     kind.setAttribute("aria-pressed", String(filter.kind === kind.dataset.kind));
   }
-  const criteria = notebookMode ? {...filter,module:"",tab:null,kind:"note"} : filter;
+  const criteria = notebookMode ? {...filter,module:"",tab:null,kind:book ? "all" : "note"} : filter;
   const inScope = all.entries.filter(item => matches(item, {...criteria,tag:""}) && (!book ||
     ((item.id === book.id || item.notebookParent === book.id) &&
       (notebooks.section === null || (item.notebookSection ?? "") === notebooks.section))));
@@ -276,7 +288,7 @@ function render() {
   el("notebook-prev").disabled = notebooks.page === 0;
   el("notebook-next").disabled = notebooks.page >= pages-1;
   el("notebook-page-count").textContent = (notebooks.page+1) + " / " + pages;
-  el("result-count").textContent = entries.length + (notebookMode ? " 条笔记" : " 条内容");
+  el("result-count").textContent = entries.length + (notebookMode && !book ? " 条笔记" : " 条内容");
   const list = el("items");
   list.replaceChildren();
   thumbnailUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
@@ -438,7 +450,7 @@ function showEditor(kind, item, config = {}) {
   editingNotebook = isNote && Boolean(config.root || item?.documentNotebook);
   if (editingNotebook) el("entry-title").textContent = item ? "编辑笔记本" : "新建笔记本";
   else if (isNote && config.parent) el("entry-title").textContent = "新建分页";
-  el("entry-notebook-fields").hidden = !isNote || editingNotebook;
+  el("entry-notebook-fields").hidden = (!isNote && !isMedia) || editingNotebook;
   const picker = el("entry-notebook");
   picker.replaceChildren(new Option("未归入笔记本",""),...all.entries.filter(note => note.documentNotebook).map(note => new Option(note.name,note.id)));
   picker.value = getNotebook(item?.notebookParent ?? config.parent) ? item?.notebookParent ?? config.parent : "";
@@ -779,6 +791,7 @@ el("search").addEventListener("input", event => { filter.query = event.target.va
 el("add-module").addEventListener("click", () => showModule());
 el("manage-module").addEventListener("click", () => showModule(findModule(filter.module)));
 el("add-note").addEventListener("click",showNotebookPage);
+el("batch-entry").addEventListener("click",() => { if (storageReady) batchEntry.open(); });
 el("add-link").addEventListener("click", () => showEditor("link"));
 el("import-media").addEventListener("click", () => showEditor("media"));
 el("entry-module").addEventListener("change", () => setEntryTabs());
@@ -886,12 +899,10 @@ entryForm.addEventListener("submit", event => {
       tab:el("entry-tab").value, tags:cleanTags(el("entry-tags").value),
       updated:timestamp(), ...content, ...attachment
     };
-    if (entryKind === "note") {
-      if (editingNotebook) entry.documentNotebook = true;
-      else if (el("entry-notebook").value) {
-        entry.notebookParent = el("entry-notebook").value;
-        entry.notebookSection = el("entry-notebook-section").value;
-      }
+    if (entryKind === "note" && editingNotebook) entry.documentNotebook = true;
+    else if ((entryKind === "note" || entryKind === "media") && el("entry-notebook").value) {
+      entry.notebookParent = el("entry-notebook").value;
+      entry.notebookSection = el("entry-notebook-section").value;
     }
     let fetchedName;
     if (url) {
