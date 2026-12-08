@@ -8,12 +8,16 @@ export function isTextHighlight(element) {
 const menus = new WeakMap();
 
 export function offerMarkRemoval(event, remove, label = "删除标记") {
+  offerContextAction(event,label,remove,true);
+}
+
+export function offerContextAction(event, label, action, destructive = false) {
   event.preventDefault();
   const target = event.target;
   const doc = target.ownerDocument;
   menus.get(doc)?.();
   const menu = doc.createElement("div");
-  menu.className = "mark-context-menu";
+  menu.className = "mark-context-menu" + (destructive ? "" : " context-action-menu");
   const control = doc.createElement("button");
   control.type = "button";
   control.textContent = label;
@@ -39,7 +43,7 @@ export function offerMarkRemoval(event, remove, label = "删除标记") {
     menus.delete(doc);
     if (refocus && focused && target.isConnected && typeof target.focus === "function") target.focus({preventScroll:true});
   }
-  control.addEventListener("click",() => { dismiss(); remove(); });
+  control.addEventListener("click",() => { dismiss(); action(); });
   doc.addEventListener("pointerdown",outside,true);
   doc.addEventListener("keydown",keyboard,true);
   container.addEventListener("close",dismiss,{once:true});

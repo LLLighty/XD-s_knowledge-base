@@ -8,8 +8,8 @@ import { activeCourse, studyProgress, studyProgressChanged } from "./study-progr
 import { isAutomaticTitle, readLinkTitle } from "./link-title.mjs";
 import { createDocumentReader } from "./document-reader.mjs?v=picture-notes-1";
 import { cleanNote, clearImageUrls, noteText, renderNote } from "./note-document.mjs?v=notebook-1";
-import { offerMarkRemoval } from "./mark-menu.mjs";
-import { displayEmoji, validateEmoji } from "./site-icons.mjs";
+import { offerContextAction, offerMarkRemoval } from "./mark-menu.mjs?v=settings-menu-1";
+import { appearanceName, displayEmoji, validateEmoji } from "./site-icons.mjs?v=settings-menu-1";
 import { connectBatchEntry } from "./batch-entry.mjs";
 
 const legacyLesson = location.hash.match(/^#lesson-\d{1,2}$/);
@@ -144,6 +144,7 @@ function moduleList() {
     const glyph = create("span", displayEmoji(item.emoji,"▱"));
     glyph.setAttribute("aria-hidden", "true");
     node.append(glyph, document.createTextNode(item.name));
+    row.addEventListener("contextmenu",event => offerContextAction(event,"编辑名称和图标",() => showModule(item)));
     if (item.id === filter.module) node.setAttribute("aria-current", "page");
     const grip = create("button", "⠿", "module-grip");
     grip.type = "button";
@@ -238,7 +239,7 @@ function render() {
     notebooks.section = null;
   }
   const module = notebookMode ? null : findModule(filter.module);
-  const name = notebookMode ? book?.name ?? "笔记本" : module?.name ?? "全部内容";
+  const name = notebookMode ? book?.name ?? appearanceName("notebooks") : module?.name ?? appearanceName("all");
   for (const [id,current] of [["all",!module && !notebookMode],["notebooks",notebookMode]]) {
     if (current) el(id).setAttribute("aria-current","page");
     else el(id).removeAttribute("aria-current");
@@ -1086,6 +1087,7 @@ el("delete-annotation").addEventListener("click", async () => {
 
 window.addEventListener("storage", event => { if (studyProgressChanged(event)) renderStudyProgress(); });
 window.addEventListener("pageshow", renderStudyProgress);
+window.addEventListener("library-appearance-changed", () => { if (storageReady) render(); });
 window.addEventListener("library-sync-restored", () => void refresh().catch(() => say("无法刷新本地资料。")));
 
 if (!legacyLesson) {

@@ -1,22 +1,22 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#172b29"><title lang="en">XD’s knowledge base</title>
-<link rel="stylesheet" href="library.css?v=batch-entry-1"><link rel="stylesheet" href="note-editor.css?v=notebook-1"><link rel="stylesheet" href="document-reader.css?v=picture-notes-1"><script type="module" src="library.mjs?v=batch-entry-1"></script>
+<meta name="theme-color" content="#172b29"><title id="site-title">XD’s knowledge base</title>
+<link rel="stylesheet" href="library.css?v=settings-menu-1"><link rel="stylesheet" href="note-editor.css?v=notebook-1"><link rel="stylesheet" href="document-reader.css?v=picture-notes-1"><script type="module" src="library.mjs?v=settings-menu-1"></script>
 </head><body>
 <div class="workspace">
   <aside class="sidebar">
-    <a class="wordmark" href="./" lang="en"><span data-site-icon="site" aria-hidden="true">▦</span> XD’s knowledge base</a>
+    <a class="wordmark" href="./" data-appearance-edit="site"><span data-site-icon="site" aria-hidden="true">▦</span><span class="wordmark-label" data-appearance-name="site">XD’s knowledge base</span></a>
     <nav aria-label="知识库导航">
-      <button class="nav-item" id="all" aria-current="page"><span data-site-icon="all" aria-hidden="true">▤</span> 全部内容</button>
-      <button class="nav-item" id="notebooks" type="button"><span data-site-icon="notebooks" aria-hidden="true">▥</span> 笔记本</button>
+      <button class="nav-item" id="all" data-appearance-edit="all" aria-current="page"><span data-site-icon="all" aria-hidden="true">▤</span><span class="nav-label" data-appearance-name="all">全部内容</span></button>
+      <button class="nav-item" id="notebooks" data-appearance-edit="notebooks" type="button"><span data-site-icon="notebooks" aria-hidden="true">▥</span><span class="nav-label" data-appearance-name="notebooks">笔记本</span></button>
       <div class="nav-heading"><h2>知识模块</h2><button class="icon" id="add-module" aria-label="新建模块" title="新建模块">+</button></div>
       <div id="module-list" aria-label="模块列表，长按模块可调整顺序"></div>
       <div class="nav-heading"><h2>学习工具</h2></div>
       <a class="nav-item snow-link" href="snow/"><span aria-hidden="true">❄</span> 雪間日本語</a>
     </nav>
     <div class="sidebar-settings">
-      <button id="icon-settings" class="nav-item" type="button"><span aria-hidden="true">⚙</span> 图标设置</button>
+      <button id="open-settings" class="nav-item" type="button"><span aria-hidden="true">⚙</span> 设置</button>
       <button id="sync-open" class="nav-item sync-nav" type="button"><span aria-hidden="true">↻</span> 云同步</button>
     </div>
   </aside>
@@ -27,7 +27,7 @@
     <div class="content">
       <section id="home-cover" class="home-cover" aria-labelledby="cover-title">
         <img class="cover-photo" src="images/covered-snow.jpg" width="1280" height="1706" alt="">
-        <h2 id="cover-title" class="cover-title" lang="en">XD’s knowledge base</h2>
+        <h2 id="cover-title" class="cover-title" data-appearance-name="site">XD’s knowledge base</h2>
       </section>
       <div class="study-progress-grid" id="study-progress-grid">
       <section class="study-progress" id="study-progress" aria-labelledby="study-progress-title">
@@ -110,17 +110,36 @@
 </form>
 </dialog>
 
+<dialog id="settings-dialog" aria-labelledby="settings-heading">
+  <div class="dialog-header"><h2 id="settings-heading">设置</h2><button type="button" class="icon close" aria-label="关闭">×</button></div>
+  <button id="icon-settings" class="secondary settings-item" type="button">
+    <strong>图标设置</strong><span>更改网站和侧栏入口的名称、Emoji</span>
+  </button>
+</dialog>
+
 <dialog id="icon-dialog" aria-labelledby="icon-dialog-title">
 <form>
   <div class="dialog-header"><h2 id="icon-dialog-title">图标设置</h2><button type="button" class="icon close" aria-label="关闭">×</button></div>
-  <p class="help">输入或粘贴一个 Emoji。留空使用默认图标。</p>
+  <p class="help">名称和 Emoji 可分别设置，留空使用默认值。</p>
   <div class="icon-settings-fields">
-    <label>全部内容<span class="icon-input-row"><span data-icon-preview="all" aria-hidden="true"></span><input data-icon-field="all" maxlength="32" placeholder="例如 🗂️"></span></label>
-    <label>笔记本<span class="icon-input-row"><span data-icon-preview="notebooks" aria-hidden="true"></span><input data-icon-field="notebooks" maxlength="32" placeholder="例如 📚"></span></label>
-    <label>网站标志 <span class="optional">侧栏与浏览器标签页</span><span class="icon-input-row"><span data-icon-preview="site" aria-hidden="true"></span><input data-icon-field="site" maxlength="32" placeholder="例如 ❄️"></span></label>
+    <fieldset class="appearance-row" data-appearance-row="all">
+      <legend>全部内容</legend>
+      <label>名称<input data-name-field="all" maxlength="60" placeholder="全部内容"></label>
+      <label>Emoji<span class="icon-input-row"><span data-icon-preview="all" aria-hidden="true"></span><input data-icon-field="all" maxlength="32" placeholder="例如 🗂️"></span></label>
+    </fieldset>
+    <fieldset class="appearance-row" data-appearance-row="notebooks">
+      <legend>笔记本</legend>
+      <label>名称<input data-name-field="notebooks" maxlength="60" placeholder="笔记本"></label>
+      <label>Emoji<span class="icon-input-row"><span data-icon-preview="notebooks" aria-hidden="true"></span><input data-icon-field="notebooks" maxlength="32" placeholder="例如 📚"></span></label>
+    </fieldset>
+    <fieldset class="appearance-row" data-appearance-row="site">
+      <legend>网站</legend>
+      <label>名称<input data-name-field="site" maxlength="60" placeholder="XD’s knowledge base"></label>
+      <label>Emoji<span class="icon-input-row"><span data-icon-preview="site" aria-hidden="true"></span><input data-icon-field="site" maxlength="32" placeholder="例如 ❄️"></span></label>
+    </fieldset>
   </div>
   <p class="error" role="alert"></p>
-  <div class="dialog-footer"><button type="button" id="icon-reset" class="secondary">恢复默认</button><button type="submit" class="primary">保存图标</button></div>
+  <div class="dialog-footer"><button type="button" id="icon-reset" class="secondary">恢复默认</button><button type="submit" class="primary">保存设置</button></div>
 </form>
 </dialog>
 
@@ -237,5 +256,5 @@
     </div>
   </section>
 </dialog>
-<script type="module" src="sync-ui.mjs?v=batch-entry-1"></script>
+<script type="module" src="sync-ui.mjs?v=settings-menu-1"></script>
 </body></html>

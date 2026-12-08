@@ -1,5 +1,8 @@
+import { offerContextAction } from "./mark-menu.mjs?v=settings-menu-1";
+
 const settingsKey = "covered-snow:appearance-icons";
 const defaults = {site:"▦",all:"▤",notebooks:"▥"};
+const defaultNames = {site:"XD’s knowledge base",all:"全部内容",notebooks:"笔记本"};
 const pictograph = String.raw`\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?`;
 const sequence = new RegExp(String.raw`^(?:\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3|${pictograph}(?:\u200D${pictograph})*(?:[\u{E0020}-\u{E007E}]+\u{E007F})?)$`,"u");
 
@@ -14,13 +17,18 @@ export function displayEmoji(value, fallback) {
   catch { return fallback; }
 }
 
-function readIcons() {
-  try {
-    const data = JSON.parse(localStorage.getItem(settingsKey) ?? "{}");
-    return Object.fromEntries(Object.keys(defaults).map(key => [key,displayEmoji(data?.[key],"")]));
-  } catch {
-    return {site:"",all:"",notebooks:""};
-  }
+function readAppearance() {
+  try { return JSON.parse(localStorage.getItem(settingsKey) ?? "{}") ?? {}; }
+  catch { return {}; }
+}
+
+function savedName(data,key) {
+  const input = data[key+"Name"];
+  return typeof input === "string" ? input.trim().slice(0,60) : "";
+}
+
+export function appearanceName(key) {
+  return savedName(readAppearance(),key) || defaultNames[key];
 }
 
 function setFavicon(emoji) {
@@ -45,12 +53,21 @@ function setFavicon(emoji) {
 }
 
 function apply() {
-  const values = readIcons();
+  const values = readAppearance();
   for (const label of document.querySelectorAll("[data-site-icon]")) {
     const key = label.dataset.siteIcon;
-    label.textContent = values[key] || defaults[key];
+    label.textContent = displayEmoji(values[key],defaults[key]);
   }
-  setFavicon(values.site || defaults.site);
+  for (const label of document.querySelectorAll("[data-appearance-name]")) {
+    const key = label.dataset.appearanceName;
+    label.textContent = savedName(values,key) || defaultNames[key];
+  }
+  const name = savedName(values,"site") || defaultNames.site;
+  if (document.getElementById("site-title")) document.title = name;
+  const wordmark = document.querySelector(".wordmark");
+  if (wordmark) wordmark.title = name;
+  setFavicon(displayEmoji(values.site,defaults.site));
+  window.dispatchEvent(new Event("library-appearance-changed"));
 }
 
 function connectSettings() {
@@ -58,37 +75,61 @@ function connectSettings() {
   if (!dialog) return;
   const form = dialog.querySelector("form");
   const fields = [...form.querySelectorAll("input[data-icon-field]")];
+  const names = [...form.querySelectorAll("input[data-name-field]")];
+  const rows = [...form.querySelectorAll("[data-appearance-row]")];
   const error = form.querySelector(".error");
   const setPreview = field => {
     const key = field.dataset.iconField;
     form.querySelector('[data-icon-preview="' + key + '"]').textContent = displayEmoji(field.value,defaults[key]);
   };
-  document.getElementById("icon-settings").addEventListener("click",() => {
-    const values = readIcons();
+  let scope = "";
+  function open(key = "") {
+    scope = key;
+    const values = readAppearance();
+    for (const row of rows) row.hidden = Boolean(key && row.dataset.appearanceRow !== key);
     for (const field of fields) {
-      field.value = values[field.dataset.iconField];
+      field.value = displayEmoji(values[field.dataset.iconField],"");
       setPreview(field);
     }
+    for (const field of names) field.value = savedName(values,field.dataset.nameField);
+    document.getElementById("icon-dialog-title").textContent = key === "site" ? "编辑网站名称和图标" : key ? "编辑入口名称和图标" : "图标设置";
     error.textContent = "";
     dialog.showModal();
+    names.find(field => !key || field.dataset.nameField === key)?.focus();
+  }
+  const settings = document.getElementById("settings-dialog");
+  document.getElementById("open-settings").addEventListener("click",() => settings.showModal());
+  document.getElementById("icon-settings").addEventListener("click",() => {
+    settings.close();
+    open();
   });
+  for (const target of document.querySelectorAll("[data-appearance-edit]")) {
+    target.addEventListener("contextmenu",event => offerContextAction(event,"编辑名称和图标",() => open(target.dataset.appearanceEdit)));
+  }
   for (const field of fields) field.addEventListener("input",() => { error.textContent = ""; setPreview(field); });
+  for (const field of names) field.addEventListener("input",() => { error.textContent = ""; });
   document.getElementById("icon-reset").addEventListener("click",() => {
     for (const field of fields) {
+      if (scope && field.dataset.iconField !== scope) continue;
       field.value = "";
       setPreview(field);
     }
+    for (const field of names) if (!scope || field.dataset.nameField === scope) field.value = "";
     error.textContent = "";
   });
   form.addEventListener("submit",event => {
     event.preventDefault();
-    const values = {};
+    const values = scope ? {...readAppearance()} : {};
+    for (const field of names) {
+      if (!scope || field.dataset.nameField === scope) values[field.dataset.nameField+"Name"] = field.value.trim().slice(0,60);
+    }
     for (const field of fields) {
+      if (scope && field.dataset.iconField !== scope) continue;
       try { values[field.dataset.iconField] = validateEmoji(field.value); }
       catch (failure) { error.textContent = failure.message; field.focus(); return; }
     }
     try {
-      if (Object.values(values).some(Boolean)) localStorage.setItem(settingsKey,JSON.stringify(values));
+      if (Object.keys(defaults).some(key => displayEmoji(values[key],"") || savedName(values,key))) localStorage.setItem(settingsKey,JSON.stringify(values));
       else localStorage.removeItem(settingsKey);
       apply();
       dialog.close();
