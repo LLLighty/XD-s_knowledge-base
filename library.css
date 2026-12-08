@@ -73,3 +73,12 @@ dialog{width:min(520px,calc(100% - 24px));padding:22px;border:1px solid var(--li
 #sync-auto{display:inline-block;width:auto;margin:0;accent-color:#285546}
 #sync-schedule:empty,#sync-last:empty{display:none}
 #sync-repo-name{overflow-wrap:anywhere}
+
+.notebook-controls{border:1px solid var(--line);border-radius:10px;background:#fff;padding:13px 15px}
+.notebook-toolbar,.notebook-sections,.notebook-section-form,.notebook-pager{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.notebook-toolbar label{display:flex;align-items:center;gap:8px;font-weight:650}
+.notebook-toolbar select,.notebook-section-form input{max-width:100%;min-width:0;border:1px solid #cddbd0;border-radius:6px;background:#fff;padding:6px 8px}
+.notebook-sections:not(:empty),.notebook-section-form,.notebook-pager{margin-top:10px}
+.notebook-sections button[aria-pressed="true"]{background:#285546;color:white;border-color:#285546}
+.notebook-pager{justify-content:center}
+.entry-notebook-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}

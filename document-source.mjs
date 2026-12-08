@@ -1,5 +1,5 @@
 import { openPdf, pdfEngine } from "./pdf.mjs?v=two-textbooks-1";
-import { cleanNote, imageBlock, mountImages, clearImageUrls } from "./note-document.mjs?v=note-diagrams-1";
+import { cleanNote, imageBlock, mountImages, clearImageUrls } from "./note-document.mjs?v=notebook-1";
 
 const readerWidth = 760;
 let mammothPromise;

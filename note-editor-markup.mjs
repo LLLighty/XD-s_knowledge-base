@@ -15,6 +15,7 @@ const panel = `
         <button type="button" data-note-command="insertOrderedList">编号列表</button>
         <button type="button" data-note-insert="task">待办</button>
         <button type="button" data-note-insert="table">表格</button>
+        <button type="button" data-note-insert="highlight">高亮</button>
         <button type="button" data-note-insert="image">图片</button>
         <button type="button" data-note-insert="link">链接</button>
         <button type="button" data-note-insert="diagram">图示</button>

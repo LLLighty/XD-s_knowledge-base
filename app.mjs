@@ -1,7 +1,8 @@
 import { volumes as standardVolumes, units as standardUnits, lessons as standardLessons, mediaFor, afeiLessonMedia, parseBilibili } from "./course.mjs?v=afei-parts-2";
 import { minnaLessons, minnaMediaFor } from "./minna-course.mjs?v=two-textbooks-1";
 import { getBook, putBook, openPdf, findLessonPages, makeDemo, colors, exportMarkedPdf } from "./pdf.mjs?v=two-textbooks-1";
-import { connectLessonNotes } from "./lesson-notes.mjs?v=pin-styles-1";
+import { offerMarkRemoval } from "./mark-menu.mjs";
+import { connectLessonNotes } from "./lesson-notes.mjs?v=notebook-1";
 import { completedDate, completionChanged, rememberCourse, resolveCourse, toggleLessonCompleted } from "./study-progress.mjs?v=active-textbook-1";
 
 const el = id => document.getElementById(id);
@@ -583,6 +584,20 @@ el("undo").addEventListener("click", () => {
   drawMarks();
 });
 el("download").addEventListener("click", download);
+el("paper").addEventListener("contextmenu", event => {
+  if (!pageView) return;
+  const [x,y] = pointerPoint(event);
+  const currentBook = book;
+  const currentPage = page;
+  const shown = pageMarks();
+  const index = shown.findLastIndex(({rect:[a,b,c,d]}) => x >= a && x <= c && y >= b && y <= d);
+  if (index < 0) return;
+  offerMarkRemoval(event,() => {
+    if (book !== currentBook || page !== currentPage || JSON.stringify(pageMarks()) !== JSON.stringify(shown)) return;
+    if (write(markKey(book,page),shown.filter((_,i) => i !== index))) drawMarks();
+    else message("无法保存删除操作。");
+  });
+});
 el("paper").addEventListener("pointerdown", event => {
   if (!pageView || drag || event.button !== 0) return;
   drag = { start: pointerPoint(event), tone: color, pointer: event.pointerId };

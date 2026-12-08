@@ -1,6 +1,7 @@
 import { allowedImages, webUrl } from "./library-core.mjs";
-import { cleanNote, clearImageUrls, imageBlock, mountImages, noteText, plainNote, taskBlock } from "./note-document.mjs?v=note-diagrams-1";
+import { cleanNote, clearImageUrls, imageBlock, mountImages, noteText, plainNote, taskBlock } from "./note-document.mjs?v=notebook-1";
 
+import { highlightInk, isTextHighlight, offerMarkRemoval } from "./mark-menu.mjs";
 import { diagramBlock } from "./note-diagram.mjs";
 import { connectDiagramEditor } from "./note-diagram-editor.mjs";
 
@@ -139,6 +140,9 @@ export function connectNoteEditor({
       linkError.textContent = "";
       linkDialog.showModal();
       linkUrl.focus();
+    } else if (action === "highlight") {
+      if (caret && !caret.collapsed) command("hiliteColor",highlightInk);
+      else message("请先选中文字。");
     } else if (action === "diagram") {
       diagrams.open();
     } else if (action === "rule") {
@@ -162,6 +166,15 @@ export function connectNoteEditor({
       tool.setAttribute("aria-pressed",String(checked));
       changed();
     }
+  });
+  root.addEventListener("contextmenu",event => {
+    let mark = event.target;
+    while (mark && mark !== root && !isTextHighlight(mark)) mark = mark.parentElement;
+    if (!mark || mark === root) return;
+    offerMarkRemoval(event,() => {
+      mark.replaceWith(...mark.childNodes);
+      changed();
+    },"删除高亮");
   });
   function selectionChange() {
     if (!panel.hidden && isActive()) track();

@@ -1,13 +1,14 @@
-import * as storage from "./library-store.mjs?v=document-reader-1";
+import * as storage from "./library-store.mjs?v=notebook-1";
 import { allowedImages, cleanTags, webUrl, matches, noteFromFile, orderedModules, toRectangle, isDocumentType, wordDocumentType } from "./library-core.mjs?v=document-reader-1";
 import { installModuleOrdering } from "./module-order.mjs";
 import { connectNotePin } from "./lesson-note-pin.mjs?v=pin-styles-1";
-import { connectNoteEditor } from "./note-editor.mjs?v=note-diagrams-1";
-import { mountNoteEditor } from "./note-editor-markup.mjs?v=note-diagrams-1";
+import { connectNoteEditor } from "./note-editor.mjs?v=notebook-1";
+import { mountNoteEditor } from "./note-editor-markup.mjs?v=notebook-1";
 import { activeCourse, studyProgress, studyProgressChanged } from "./study-progress.mjs?v=active-textbook-1";
 import { isAutomaticTitle, readLinkTitle } from "./link-title.mjs";
-import { createDocumentReader } from "./document-reader.mjs";
-import { clearImageUrls, renderNote } from "./note-document.mjs?v=note-diagrams-1";
+import { createDocumentReader } from "./document-reader.mjs?v=notebook-1";
+import { cleanNote, clearImageUrls, noteText, renderNote } from "./note-document.mjs?v=notebook-1";
+import { offerMarkRemoval } from "./mark-menu.mjs";
 
 const legacyLesson = location.hash.match(/^#lesson-\d{1,2}$/);
 if (legacyLesson) location.replace("./snow/?course=standard" + legacyLesson[0]);
@@ -38,6 +39,10 @@ const documentReader = createDocumentReader(
   async id => { await refresh(); await viewEntry(id,false); }
 );
 const filter = { module:"", tab:null, kind:"all", tag:"", query:"" };
+const notebooks = {visible:false,id:"",section:null,page:0,scope:""};
+const notebookPageSize = 12;
+let editingNotebook = false;
+const getNotebook = id => all.entries.find(item => item.id === id && item.documentNotebook);
 const all = { modules:[], entries:[] };
 let editingModule = null;
 let editingTab = null;
@@ -106,7 +111,7 @@ function tagButton(tag, global = false) {
   const key = tag.toLocaleLowerCase();
   const node = button("#" + tag, "tag", () => {
     if (global) {
-      filter.module = "";
+      if (!notebooks.visible) filter.module = "";
       filter.tab = null;
       filter.kind = "all";
       filter.query = "";
@@ -121,6 +126,7 @@ function tagButton(tag, global = false) {
 }
 
 function navigate(module) {
+  notebooks.visible = false;
   filter.module = module;
   filter.tab = null;
   filter.tag = "";
@@ -194,25 +200,60 @@ function renderStudyProgress() {
   bar.value = done;
 }
 
+function renderNotebooks(book) {
+  el("notebook-controls").hidden = !notebooks.visible;
+  if (!notebooks.visible) return;
+  const picker = el("notebook-picker");
+  picker.replaceChildren(new Option("所有模块笔记",""),...all.entries.filter(item => item.documentNotebook).map(item => new Option(item.name,item.id)));
+  picker.value = book?.id ?? "";
+  const bar = el("notebook-sections");
+  const sections = book ? [[null,"所有分区"],["","未分区"],...(book.notebookSections ?? []).map(section => [section.id,section.name])] : [];
+  bar.replaceChildren(...sections.map(([id,name]) => {
+    const choice = button(name,"secondary",() => { notebooks.section = id; filter.tag = ""; render(); });
+    choice.setAttribute("aria-pressed",String(notebooks.section === id));
+    return choice;
+  }));
+  el("notebook-section-form").hidden = !book;
+  el("add-notebook-page").hidden = !book;
+}
+
 function render() {
-  const module = findModule(filter.module);
-  const name = module?.name ?? "全部内容";
-  el("all").toggleAttribute("aria-current", !module);
-  if (!module) el("all").setAttribute("aria-current", "page");
+  const notebookMode = notebooks.visible;
+  const book = notebookMode ? getNotebook(notebooks.id) : null;
+  if (notebookMode && !book) {
+    notebooks.id = "";
+    notebooks.section = null;
+  }
+  const module = notebookMode ? null : findModule(filter.module);
+  const name = notebookMode ? book?.name ?? "笔记本" : module?.name ?? "全部内容";
+  for (const [id,current] of [["all",!module && !notebookMode],["notebooks",notebookMode]]) {
+    if (current) el(id).setAttribute("aria-current","page");
+    else el(id).removeAttribute("aria-current");
+  }
+  renderNotebooks(book);
   el("module-list").replaceChildren(...moduleList());
   renderModuleTabs(module);
-  el("home-cover").hidden = Boolean(module);
-  el("study-progress-grid").hidden = Boolean(module);
+  el("home-cover").hidden = Boolean(module) || notebookMode;
+  el("study-progress-grid").hidden = Boolean(module) || notebookMode;
   renderStudyProgress();
   el("trail").textContent = document.title + " / " + name;
   el("view-title").textContent = name;
   el("view-description").textContent = module ? module.description : "";
   el("view-description").hidden = !el("view-description").textContent;
   el("manage-module").hidden = !module;
+  el("add-link").hidden = notebookMode;
+  el("import-media").hidden = notebookMode;
+  el("add-note").hidden = notebookMode && Boolean(book);
+  el("import-notes").hidden = notebookMode && Boolean(book);
+  document.querySelector(".segmented").hidden = notebookMode;
   for (const kind of document.querySelectorAll("[data-kind]")) {
     kind.setAttribute("aria-pressed", String(filter.kind === kind.dataset.kind));
   }
-  const inScope = all.entries.filter(item => matches(item, { ...filter, tag:"" }));
+  const criteria = notebookMode ? {...filter,module:"",tab:null,kind:"note"} : filter;
+  const inScope = all.entries.filter(item => matches(item, {...criteria,tag:""}) && (!book ||
+    ((item.id === book.id || item.notebookParent === book.id) &&
+      (notebooks.section === null || (item.notebookSection ?? "") === notebooks.section))));
+
   const tags = new Map();
   for (const entry of inScope) {
     for (const tag of entry.tags) tags.set(tag.toLocaleLowerCase(), tag);
@@ -222,13 +263,25 @@ function render() {
   if (filter.tag) buttons.unshift(button("清除标签", "subtle", () => { filter.tag = ""; render(); }));
   el("tags").replaceChildren(...buttons);
   el("tags").hidden = !buttons.length;
-  const entries = inScope.filter(item => matches(item, filter));
-  el("result-count").textContent = entries.length + " 条内容";
+  const entries = inScope.filter(item => matches(item,criteria));
+  const scope = JSON.stringify([notebooks.id,notebooks.section,filter.query,filter.tag]);
+  if (notebooks.scope !== scope) {
+    notebooks.page = 0;
+    notebooks.scope = scope;
+  }
+  const pages = Math.max(1,Math.ceil(entries.length/notebookPageSize));
+  notebooks.page = Math.min(pages-1,notebooks.page);
+  el("notebook-pager").hidden = !notebookMode || pages < 2;
+  el("notebook-prev").disabled = notebooks.page === 0;
+  el("notebook-next").disabled = notebooks.page >= pages-1;
+  el("notebook-page-count").textContent = (notebooks.page+1) + " / " + pages;
+  el("result-count").textContent = entries.length + (notebookMode ? " 条笔记" : " 条内容");
   const list = el("items");
   list.replaceChildren();
   thumbnailUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
   if (entries.length) {
-    list.append(...entries.map(card));
+    const visible = notebookMode ? entries.slice(notebooks.page*notebookPageSize,(notebooks.page+1)*notebookPageSize) : entries;
+    list.append(...visible.map(card));
   } else {
     const searching = filter.query.trim() || filter.tag || filter.kind !== "all";
     const empty = create("div", "", "empty");
@@ -240,7 +293,10 @@ function render() {
     if (searching) actions.append(button("清除筛选", "secondary", () => {
       filter.tag = ""; filter.kind = "all"; filter.query = ""; el("search").value = ""; render();
     }));
-    else actions.append(button("新建笔记", "primary", () => showEditor("note")), button("添加链接", "secondary", () => showEditor("link")));
+    else {
+      actions.append(button(book ? "新建分页" : "新建笔记","primary",() => showNotebookPage()));
+      if (!notebookMode) actions.append(button("添加链接","secondary",() => showEditor("link")));
+    }
     empty.append(actions);
     list.append(empty);
   }
@@ -251,9 +307,12 @@ function card(item) {
   const meta = create("p", "", "metadata");
   const module = findModule(item.module);
   const tab = module?.tabs?.find(tab => tab.id === item.tab);
-  meta.append(create("span", entryLabels[item.kind], "type " + item.kind));
+  meta.append(create("span", item.documentNotebook ? "笔记本" : entryLabels[item.kind], "type " + item.kind));
   meta.append([module?.name ?? "未分类", tab?.name].filter(Boolean).join(" / "));
-  const title = button(item.name, "open-entry", () => void viewEntry(item.id));
+  const title = button(item.name, "open-entry", () => {
+    if (notebooks.visible && item.documentNotebook && notebooks.id !== item.id) openNotebook(item.id);
+    else void viewEntry(item.id);
+  });
   const excerpt = item.body.trim() || (item.url ? webUrl(item.url)?.hostname : item.fileName);
   article.append(meta);
   if (item.kind === "media" && allowedImages.has(item.file?.type)) {
@@ -319,7 +378,35 @@ function setEntryTabs(selected = "") {
   el("entry-tab").value = tabs.some(tab => tab.id === selected) ? selected : "";
 }
 
-function showEditor(kind, item) {
+function openNotebook(id = "") {
+  notebooks.visible = true;
+  notebooks.id = id;
+  notebooks.section = null;
+  notebooks.page = 0;
+  filter.module = "";
+  filter.tab = null;
+  filter.tag = "";
+  filter.query = "";
+  filter.kind = "all";
+  el("search").value = "";
+  render();
+}
+
+function showNotebookPage() {
+  const book = notebooks.visible ? getNotebook(notebooks.id) : null;
+  showEditor("note",null,{parent:book?.id,section:notebooks.section,module:book?.module,tab:book?.tab});
+}
+
+function setNotebookSections(section = "") {
+  const picker = el("entry-notebook-section");
+  const book = getNotebook(el("entry-notebook").value);
+  const sections = book?.notebookSections ?? [];
+  picker.replaceChildren(new Option("未分区",""),...sections.map(item => new Option(item.name,item.id)));
+  picker.value = sections.some(item => item.id === section) ? section : "";
+  picker.disabled = !book;
+}
+
+function showEditor(kind, item, config = {}) {
   if (!storageReady) return;
   titleLookup?.abort();
   el("entry-status").hidden = true;
@@ -341,6 +428,14 @@ function showEditor(kind, item) {
   el("entry-name").placeholder = isMedia ? "留空时使用文件名" : isLink ? "留空时尝试读取原网页标题" : "输入笔记标题";
   el("entry-tags").value = item?.tags.join("，") ?? "";
   const isNote = kind === "note";
+  editingNotebook = isNote && Boolean(config.root || item?.documentNotebook);
+  if (editingNotebook) el("entry-title").textContent = item ? "编辑笔记本" : "新建笔记本";
+  else if (isNote && config.parent) el("entry-title").textContent = "新建分页";
+  el("entry-notebook-fields").hidden = !isNote || editingNotebook;
+  const picker = el("entry-notebook");
+  picker.replaceChildren(new Option("未归入笔记本",""),...all.entries.filter(note => note.documentNotebook).map(note => new Option(note.name,note.id)));
+  picker.value = getNotebook(item?.notebookParent ?? config.parent) ? item?.notebookParent ?? config.parent : "";
+  setNotebookSections(item?.notebookSection ?? config.section);
   el("entry-pin").hidden = !isNote;
   el("entry-pin-status").textContent = "";
   entryDialog.classList.toggle("document-dialog",isNote);
@@ -349,8 +444,8 @@ function showEditor(kind, item) {
   el("note-editor").hidden = !isNote;
   if (isNote) noteEditor.open(item);
   el("entry-module").replaceChildren(new Option("未分类", ""), ...all.modules.map(module => new Option(module.name, module.id)));
-  el("entry-module").value = item?.module ?? filter.module;
-  setEntryTabs(item ? item.tab : filter.tab);
+  el("entry-module").value = item?.module ?? config.module ?? filter.module;
+  setEntryTabs(item ? item.tab : config.tab ?? filter.tab);
   formError(el("entry-form"));
   el("entry-dialog").showModal();
 }
@@ -551,6 +646,7 @@ function rectangle(rect, mark, number) {
   const node = mark ? button("", "rectangle", () => openAnnotation(mark)) : create("div", "", "rectangle");
   if (mark) {
     node.dataset.mark = mark.id;
+    node.addEventListener("contextmenu",event => offerMarkRemoval(event,snapshotRemoval(mark.id)));
     node.setAttribute("aria-label", "编辑第 " + number + " 条批注");
     node.append(create("span", String(number)));
   }
@@ -566,11 +662,27 @@ function renderRectangles(draft) {
   el("marks").replaceChildren(...nodes);
 }
 
+function snapshotRemoval(id) {
+  const snapshotId = activeSnapshot?.id;
+  const entryId = activeSnapshot?.entry;
+  return () => {
+    if (!snapshotId) return;
+    void storage.changeAnnotations(snapshotId,marks => marks.filter(mark => mark.id !== id)).then(async updated => {
+      if (activeSnapshot?.id === snapshotId) {
+        activeSnapshot = updated;
+        renderAnnotations();
+      }
+      await renderSnapshots(entryId);
+    }).catch(() => say("无法删除标记。","snapshot-status"));
+  };
+}
+
 function renderAnnotations() {
   renderRectangles();
   const marks = activeSnapshot?.marks ?? [];
   el("annotation-list").replaceChildren(...marks.map((mark,index) => {
     const row = button("", "annotation-row", () => openAnnotation(mark));
+    row.addEventListener("contextmenu",event => offerMarkRemoval(event,snapshotRemoval(mark.id)));
     row.append(create("strong", mark.rect ? "标记 " + (index + 1) : "整图批注"), create("span", mark.text));
     return row;
   }));
@@ -616,10 +728,36 @@ for (const kind of document.querySelectorAll("[data-kind]")) {
   kind.addEventListener("click", () => { filter.kind = kind.dataset.kind; render(); });
 }
 el("all").addEventListener("click", () => navigate(""));
+el("notebooks").addEventListener("click", () => openNotebook());
+el("notebook-picker").addEventListener("change", event => openNotebook(event.target.value));
+el("notebook-prev").addEventListener("click", () => { notebooks.page--; render(); });
+el("notebook-next").addEventListener("click", () => { notebooks.page++; render(); });
+el("add-notebook").addEventListener("click", () => showEditor("note",null,{root:true}));
+el("add-notebook-page").addEventListener("click",showNotebookPage);
+el("entry-notebook").addEventListener("change", () => setNotebookSections());
+el("notebook-section-form").addEventListener("submit",event => {
+  event.preventDefault();
+  if (!storageReady) return;
+  const form = event.currentTarget;
+  const name = form.elements.section.value.trim();
+  const book = getNotebook(notebooks.id);
+  if (!book || !name) return;
+  const section = {id:uid(),name};
+  void storage.updateNotebook(book.id,item => {
+    const previous = item.notebookSections ?? [];
+    if (previous.some(part => part.name.toLocaleLowerCase() === name.toLocaleLowerCase())) throw new Error("已有同名分区。");
+    return {...item,notebookSections:[...previous,section],updated:timestamp()};
+  }).then(async () => {
+    form.reset();
+    if (notebooks.id === book.id) notebooks.section = section.id;
+    filter.tag = "";
+    await refresh();
+  }).catch(error => say(error.message));
+});
 el("search").addEventListener("input", event => { filter.query = event.target.value; render(); });
 el("add-module").addEventListener("click", () => showModule());
 el("manage-module").addEventListener("click", () => showModule(findModule(filter.module)));
-el("add-note").addEventListener("click", () => showEditor("note"));
+el("add-note").addEventListener("click",showNotebookPage);
 el("add-link").addEventListener("click", () => showEditor("link"));
 el("import-media").addEventListener("click", () => showEditor("media"));
 el("entry-module").addEventListener("change", () => setEntryTabs());
@@ -646,6 +784,7 @@ el("module-form").addEventListener("submit", event => {
     await storage.saveModule({ id, name, description:el("module-description").value.trim() });
     el("module-dialog").close();
     if (filter.module !== id) filter.tab = null;
+    notebooks.visible = false;
     filter.module = id;
     filter.tag = ""; filter.kind = "all"; filter.query = ""; el("search").value = "";
     await refresh();
@@ -724,7 +863,13 @@ entryForm.addEventListener("submit", event => {
       tab:el("entry-tab").value, tags:cleanTags(el("entry-tags").value),
       updated:timestamp(), ...content, ...attachment
     };
-    if (current?.documentNotebook) entry.documentNotebook = true;
+    if (entryKind === "note") {
+      if (editingNotebook) entry.documentNotebook = true;
+      else if (el("entry-notebook").value) {
+        entry.notebookParent = el("entry-notebook").value;
+        entry.notebookSection = el("entry-notebook-section").value;
+      }
+    }
     let fetchedName;
     if (url) {
       entry.linkTitleMode = typedName ? "custom" : "automatic";
@@ -754,6 +899,7 @@ entryForm.addEventListener("submit", event => {
     entryPin.close();
     entryDialog.close();
     await refresh();
+    if (entry.documentNotebook && !current && notebooks.visible) openNotebook(id);
     await viewEntry(id, false);
     if (url && !typedName && !fetchedName) {
       say("未能读取原网页标题，已用域名保存。可编辑标题或稍后重试。", "capture-status");
@@ -773,7 +919,7 @@ el("open-document-reader").addEventListener("click", async () => {
 el("edit-entry").addEventListener("click", () => { if (activeEntry) showEditor(activeEntry.kind, activeEntry); });
 el("delete-entry").addEventListener("click", async () => {
   const item = activeEntry;
-  if (!item || !await confirmDelete("删除内容", item.kind === "link" ? "链接、所有快照及批注都会删除。" : "将删除这条" + entryLabels[item.kind] + "。")) return;
+  if (!item || !await confirmDelete("删除内容", item.documentNotebook ? "将删除笔记本和首页。其他分页会保留在原模块中。" : item.kind === "link" ? "链接、所有快照及批注都会删除。" : "将删除这条" + entryLabels[item.kind] + "。")) return;
   try {
     await storage.deleteEntry(item.id);
     el("detail-dialog").close();
@@ -791,6 +937,26 @@ el("detail-dialog").addEventListener("close", () => {
   activeEntry = null;
   showEntryMedia(null);
   clearImageUrls(noteViewUrls);
+});
+
+el("detail-text").addEventListener("contextmenu",event => {
+  const mark = event.target.closest("mark");
+  const item = activeEntry;
+  if (!mark || item?.kind !== "note") return;
+  const index = [...el("detail-text").querySelectorAll("mark")].indexOf(mark);
+  if (index < 0) return;
+  offerMarkRemoval(event,() => {
+    void storage.updateNoteContent(item.id,item.noteHtml,previous => {
+      const clean = cleanNote(previous.noteHtml,previous.noteImages ?? [],false,false);
+      const highlight = clean.querySelectorAll("mark")[index];
+      if (!highlight) throw new Error("高亮位置已变化，请重新打开笔记。");
+      highlight.replaceWith(...highlight.childNodes);
+      return {...previous,body:noteText(clean),noteHtml:clean.innerHTML,updated:timestamp()};
+    }).then(async () => {
+      await refresh();
+      if (activeEntry?.id === item.id) await viewEntry(item.id,false);
+    }).catch(error => say(error.message));
+  },"删除高亮");
 });
 
 el("capture").addEventListener("click", captureTab);

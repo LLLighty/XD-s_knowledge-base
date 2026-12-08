@@ -1,7 +1,8 @@
+import { offerMarkRemoval } from "./mark-menu.mjs";
 import { openDocument } from "./document-source.mjs";
 import { cleanTags } from "./library-core.mjs";
-import { cleanNote, noteText, plainNote } from "./note-document.mjs?v=note-diagrams-1";
-import * as storage from "./library-store.mjs?v=document-reader-1";
+import { cleanNote, noteText, plainNote } from "./note-document.mjs?v=notebook-1";
+import * as storage from "./library-store.mjs?v=notebook-1";
 
 const svgNS = "http://www.w3.org/2000/svg";
 const inks = {yellow:"#f5c741",pink:"#ec7299",green:"#51a97d",blue:"#347fd1"};
@@ -138,6 +139,7 @@ export function createDocumentReader(onUpdate, onOpenNotebook) {
         element("span",mark.text || mark.quote || "无备注"),
         element("small",mark.tags.map(tag => "#"+tag).join(" ")));
       button.addEventListener("click",() => void choose(mark));
+      button.addEventListener("contextmenu",event => offerMarkRemoval(event,() => removeMark(mark.id)));
       return button;
     }));
     if (!items.length) $(".document-marks").append(element("p",search ? "没有匹配的批注。" : "还没有批注。","help"));
@@ -234,6 +236,25 @@ export function createDocumentReader(onUpdate, onOpenNotebook) {
     return [clamp((event.clientX-rect.x)/rect.width),clamp((event.clientY-rect.y)/rect.height)];
   }
 
+  sheet.addEventListener("contextmenu",event => {
+    if (!source || busy) return;
+    const [x,y] = point(event);
+    const bounds = sheet.getBoundingClientRect();
+    const near = mark => {
+      if (mark.type === "pen") {
+        return mark.points.some(([px,py],index) => {
+          const [qx,qy] = mark.points[index-1] ?? [px,py];
+          const dx = (qx-px)*bounds.width, dy = (qy-py)*bounds.height;
+          const vx = (x-px)*bounds.width, vy = (y-py)*bounds.height;
+          const t = clamp((vx*dx+vy*dy)/(dx*dx+dy*dy || 1));
+          return Math.hypot(vx-t*dx,vy-t*dy) < 8;
+        });
+      }
+      return mark.boxes.some(([left,top,w,h]) => x >= left && x <= left+w && y >= top && y <= top+h);
+    };
+    const hit = marks.findLast(mark => mark.page === page && near(mark));
+    if (hit) offerMarkRemoval(event,() => removeMark(hit.id));
+  });
   sheet.addEventListener("pointerdown",event => {
     if (event.button !== 0 || tool === "select" || busy || !source) return;
     event.preventDefault();
@@ -303,8 +324,7 @@ export function createDocumentReader(onUpdate, onOpenNotebook) {
       report("批注和标签已保存。");
     });
   });
-  action("remove").addEventListener("click",() => {
-    const id = selected;
+  function removeMark(id) {
     void run(async () => {
       if (!await saveChanges(previous => previous.filter(mark => mark.id !== id))) return;
       form.hidden = true;
@@ -312,7 +332,8 @@ export function createDocumentReader(onUpdate, onOpenNotebook) {
       paint();
       report("已删除批注。");
     });
-  });
+  }
+  action("remove").addEventListener("click",() => removeMark(selected));
   action("create").addEventListener("click",() => {
     const field = $("#document-notebook-name");
     const name = field.value.trim();

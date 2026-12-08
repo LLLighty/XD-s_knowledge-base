@@ -113,10 +113,25 @@ export function saveEntries(entries) {
       if (!groups.has(entry.module)) groups.set(entry.module, []);
       groups.get(entry.module).push(entry);
     }
+    const put = item => {
+      if (item.documentNotebook) {
+        const lookup = table.get(item.id);
+        lookup.onsuccess = () => table.put({...item,notebookSections:lookup.result?.notebookSections ?? item.notebookSections ?? []});
+      } else if (item.notebookParent) {
+        const root = table.get(item.notebookParent);
+        root.onsuccess = () => {
+          if (!root.result?.documentNotebook) return abort("所选笔记本已删除，请重新选择。");
+          if (item.notebookSection && !(root.result.notebookSections ?? []).some(section => section.id === item.notebookSection)) {
+            return abort("所选笔记本分区不存在，请重新选择。");
+          }
+          table.put(item);
+        };
+      } else table.put(item);
+    };
     for (const [id, items] of groups) {
       if (!id) {
         if (items.some(item => item.tab)) return abort("请先选择所属模块。");
-        items.forEach(item => table.put(item));
+        items.forEach(put);
         continue;
       }
       const request = store("modules").get(id);
@@ -125,7 +140,7 @@ export function saveEntries(entries) {
         if (!module) return abort("这个模块已删除，请重新选择。");
         const tabs = new Set((module.tabs ?? []).map(tab => tab.id));
         if (items.some(item => item.tab && !tabs.has(item.tab))) return abort("这个页签已删除，请重新选择。");
-        items.forEach(item => table.put(item));
+        items.forEach(put);
       };
     }
   });
@@ -169,6 +184,13 @@ export function updateDocumentEntry(id, revision, change) {
   });
 }
 
+export function updateNoteContent(id, prior, change) {
+  return updateEntry(id,item => {
+    if (item?.kind !== "note" || item.noteHtml !== prior) throw new Error("笔记已更新，请重新打开后再修改。");
+    return change(item);
+  });
+}
+
 export function updateNotebook(id, change) {
   return updateEntry(id,item => {
     if (item?.kind !== "note" || !item.documentNotebook) throw new Error("笔记本已删除，请另选一个。");
@@ -184,7 +206,22 @@ export function deleteEntry(id) {
       const cursor = request.result;
       if (cursor) { cursor.delete(); cursor.continue(); }
     };
-    store("entries").delete(id);
+    const entries = store("entries");
+    const lookup = entries.get(id);
+    lookup.onsuccess = () => {
+      entries.delete(id);
+      if (!lookup.result?.documentNotebook) return;
+      const pages = entries.openCursor();
+      pages.onsuccess = () => {
+        const page = pages.result;
+        if (!page) return;
+        if (page.value.notebookParent === id) {
+          const {notebookParent,notebookSection,...note} = page.value;
+          page.update(note);
+        }
+        page.continue();
+      };
+    };
   });
 }
 

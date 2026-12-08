@@ -1,7 +1,8 @@
+import { isTextHighlight } from "./mark-menu.mjs";
 import { webUrl } from "./library-core.mjs";
 import { diagramBlock, diagramText, readDiagram } from "./note-diagram.mjs";
 
-const safeTags = new Set(["p","br","div","strong","em","u","s","sup","sub","h2","h3","h4","ul","ol","li","blockquote","pre","code","hr","a","table","thead","tbody","tfoot","tr","th","td","span","figcaption"]);
+const safeTags = new Set(["p","br","div","strong","em","u","s","sup","sub","h2","h3","h4","ul","ol","li","blockquote","pre","code","hr","a","table","thead","tbody","tfoot","tr","th","td","span","figcaption","mark"]);
 const aliases = { b:"strong", i:"em", strike:"s", h1:"h2", h5:"h4", h6:"h4", section:"div", article:"div" };
 const ignored = new Set(["script","style","iframe","object","embed","svg","math","img","audio","video","textarea","input","button","template","link","meta"]);
 
@@ -72,8 +73,8 @@ export function cleanNote(html, images = [], editable = false, renderDiagrams = 
       parent.append(task);
       return;
     }
-    const tag = aliases[raw] ?? raw;
-    const inlineTags = ["br","strong","em","u","s","sup","sub","code","a","span"];
+    const tag = isTextHighlight(source) ? "mark" : aliases[raw] ?? raw;
+    const inlineTags = ["br","strong","em","u","s","sup","sub","code","a","span","mark"];
     if (!safeTags.has(tag) || inlineOnly && !inlineTags.includes(tag)) { children(source,parent); return; }
     const link = tag === "a" ? webUrl(source.getAttribute("href") ?? "") : null;
     if (tag === "a" && !link) { children(source,parent); return; }

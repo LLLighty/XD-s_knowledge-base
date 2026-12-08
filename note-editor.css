@@ -76,3 +76,8 @@ dialog.document-dialog{width:min(990px,calc(100% - 24px))}
   .note-diagram-layout{grid-template-columns:minmax(0,1fr)}
   .note-diagram-preview .note-diagram-scroll{min-height:170px;max-height:215px}
 }
+
+.note-prose mark{background:#ffe778;color:inherit;border-radius:2px}
+.mark-context-menu{position:fixed;z-index:9999;padding:4px;background:white;color:#823a2f;border:1px solid #d4ded7;border-radius:7px;box-shadow:0 4px 18px #18352a26}
+.mark-context-menu button{padding:6px 10px;background:white;color:inherit;border:0;border-radius:4px}
+.mark-context-menu button:is(:hover,:focus-visible){background:#f8eae6}
