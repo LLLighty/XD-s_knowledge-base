@@ -1,11 +1,12 @@
-import * as storage from "./library-store.mjs?v=link-title-1";
-import { allowedImages, cleanTags, webUrl, matches, noteFromFile, orderedModules, toRectangle } from "./library-core.mjs";
+import * as storage from "./library-store.mjs?v=document-reader-1";
+import { allowedImages, cleanTags, webUrl, matches, noteFromFile, orderedModules, toRectangle, isDocumentType, wordDocumentType } from "./library-core.mjs?v=document-reader-1";
 import { installModuleOrdering } from "./module-order.mjs";
 import { connectNotePin } from "./lesson-note-pin.mjs?v=pin-styles-1";
 import { connectNoteEditor } from "./note-editor.mjs?v=note-diagrams-1";
 import { mountNoteEditor } from "./note-editor-markup.mjs?v=note-diagrams-1";
 import { activeCourse, studyProgress, studyProgressChanged } from "./study-progress.mjs?v=active-textbook-1";
 import { isAutomaticTitle, readLinkTitle } from "./link-title.mjs";
+import { createDocumentReader } from "./document-reader.mjs";
 import { clearImageUrls, renderNote } from "./note-document.mjs?v=note-diagrams-1";
 
 const legacyLesson = location.hash.match(/^#lesson-\d{1,2}$/);
@@ -32,6 +33,10 @@ const date = new Intl.DateTimeFormat("zh-CN", { year:"numeric", month:"short", d
 mountNoteEditor(el("note-editor-mount"));
 const noteEditor = connectNoteEditor();
 const noteViewUrls = [];
+const documentReader = createDocumentReader(
+  () => refresh().catch(() => {}),
+  async id => { await refresh(); await viewEntry(id,false); }
+);
 const filter = { module:"", tab:null, kind:"all", tag:"", query:"" };
 const all = { modules:[], entries:[] };
 let editingModule = null;
@@ -230,7 +235,7 @@ function render() {
     const icon = create("span", searching ? "⌕" : "▤");
     icon.setAttribute("aria-hidden", "true");
     empty.append(icon, create("h2", searching ? "没有匹配的内容" : "这里还没有内容"));
-    empty.append(create("p", searching ? "试试其他关键词或清除筛选。" : "写笔记、添加网页链接，或上传图片和 PDF。"));
+    empty.append(create("p", searching ? "试试其他关键词或清除筛选。" : "写笔记、添加网页链接，或上传图片、PDF 和 Word。"));
     const actions = create("div", "", "button-row");
     if (searching) actions.append(button("清除筛选", "secondary", () => {
       filter.tag = ""; filter.kind = "all"; filter.query = ""; el("search").value = ""; render();
@@ -413,6 +418,7 @@ async function viewEntry(id, repairTitle = true) {
 function showEntryMedia(item) {
   if (mediaUrl) URL.revokeObjectURL(mediaUrl);
   mediaUrl = null;
+  el("open-document-reader").hidden = !isDocumentType(item?.file?.type);
   const image = el("detail-image");
   const download = el("detail-download");
   image.removeAttribute("src");
@@ -697,10 +703,17 @@ entryForm.addEventListener("submit", event => {
     let attachment = {};
     if (entryKind === "media") {
       let file = selected ?? editingEntry?.file;
-      if (!file?.size) throw new Error("请选择图片或 PDF 文件。");
+      if (!file?.size) throw new Error("请选择图片、PDF 或 Word（.docx）文件。");
+      if (/\.docx$/i.test(fileName) && file.type !== wordDocumentType) file = file.slice(0,file.size,wordDocumentType);
       if (!file.type && /\.pdf$/i.test(fileName)) file = file.slice(0,file.size,"application/pdf");
-      if (!allowedImages.has(file.type) && file.type !== "application/pdf") throw new Error("支持 PNG、JPG、WebP、GIF、AVIF 和 PDF。");
-      attachment = {file,fileName};
+      if (!allowedImages.has(file.type) && !isDocumentType(file.type)) throw new Error("支持 PNG、JPG、WebP、GIF、AVIF、PDF 和 Word（.docx）。");
+      const currentAttachment = editingEntry ? await storage.getEntry(editingEntry.id) : null;
+      if (selected && currentAttachment?.documentMarks?.length && !window.confirm("替换文件会清除原文件的批注。确定替换？")) return;
+      attachment = {
+        file,fileName,
+        documentRevision:selected ? uid() : currentAttachment?.documentRevision,
+        documentMarks:selected ? [] : currentAttachment?.documentMarks ?? []
+      };
     }
     const typedName = el("entry-name").value.trim();
     const id = editingEntry?.id ?? uid();
@@ -711,6 +724,7 @@ entryForm.addEventListener("submit", event => {
       tab:el("entry-tab").value, tags:cleanTags(el("entry-tags").value),
       updated:timestamp(), ...content, ...attachment
     };
+    if (current?.documentNotebook) entry.documentNotebook = true;
     let fetchedName;
     if (url) {
       entry.linkTitleMode = typedName ? "custom" : "automatic";
@@ -745,6 +759,16 @@ entryForm.addEventListener("submit", event => {
       say("未能读取原网页标题，已用域名保存。可编辑标题或稍后重试。", "capture-status");
     }
   });
+});
+el("open-document-reader").addEventListener("click", async () => {
+  const id = activeEntry?.id;
+  if (!id) return;
+  try {
+    const latest = await storage.getEntry(id);
+    if (activeEntry?.id === id && isDocumentType(latest?.file?.type)) await documentReader.open(latest);
+  } catch {
+    say("无法读取文件，请重新打开附件。");
+  }
 });
 el("edit-entry").addEventListener("click", () => { if (activeEntry) showEditor(activeEntry.kind, activeEntry); });
 el("delete-entry").addEventListener("click", async () => {
@@ -855,5 +879,10 @@ window.addEventListener("library-sync-restored", () => void refresh().catch(() =
 
 if (!legacyLesson) {
   renderStudyProgress();
-  refresh().then(() => { storageReady = true; }).catch(() => say("浏览器存储不可用，无法读取或保存资料。"));
+  refresh().then(async () => {
+    storageReady = true;
+    const params = new URLSearchParams(location.search);
+    const attachment = all.entries.find(item => item.id === params.get("attachment"));
+    if (isDocumentType(attachment?.file?.type)) await documentReader.open(attachment,params.get("mark"));
+  }).catch(() => say("浏览器存储不可用，无法读取或保存资料。"));
 }

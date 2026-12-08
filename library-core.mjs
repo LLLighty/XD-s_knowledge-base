@@ -45,4 +45,10 @@ export function moveModule(ids, from, to) {
   return next;
 }
 
+export const wordDocumentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+export function isDocumentType(type) {
+  return type === "application/pdf" || type === wordDocumentType;
+}
+
 export const allowedImages = new Set(["image/png","image/jpeg","image/webp","image/gif","image/avif"]);

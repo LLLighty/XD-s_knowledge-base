@@ -1,6 +1,6 @@
 import { librarySnapshot, restoreLibrary } from "./library-store.mjs";
 import { readBookSnapshot, restoreBookSnapshot } from "./pdf.mjs?v=two-textbooks-1";
-import { allowedImages } from "./library-core.mjs";
+import { allowedImages, isDocumentType } from "./library-core.mjs?v=document-reader-1";
 
 const encoder = new TextEncoder();
 const chunksSize = 4 * 1024 * 1024;
@@ -120,7 +120,7 @@ export function validateManifest(data) {
           (item.kind !== "note" || item.noteHtml === undefined || typeof item.noteHtml === "string") &&
           (item.kind === "note" || item.kind === "link" && webUrl(item.url) ||
            item.kind === "media" && typeof item.fileName === "string" &&
-             (item.file?.type === "application/pdf" || allowedImages.has(item.file?.type)))) ||
+             (isDocumentType(item.file?.type) || allowedImages.has(item.file?.type)))) ||
       !data.library.snapshots.every(item => id(item) && typeof item.name === "string" && webUrl(item.url) &&
           linkIds.has(item.entry) && Number.isFinite(item.created) && Array.isArray(item.marks)) ||
       !data.books.every(book => book === null || id(book) && typeof book.name === "string" && book.starts && book.file?.type === "application/pdf") ||

@@ -146,6 +146,36 @@ export function updateLinkTitle(previous, name) {
   });
 }
 
+function updateEntry(id, change) {
+  return transaction(["entries"], "readwrite", (store, finish, abort) => {
+    const table = store("entries");
+    const lookup = table.get(id);
+    lookup.onsuccess = () => {
+      try {
+        const item = change(lookup.result);
+        table.put(item);
+        finish(item);
+      } catch (error) {
+        abort(error.message);
+      }
+    };
+  });
+}
+
+export function updateDocumentEntry(id, revision, change) {
+  return updateEntry(id,item => {
+    if (item?.kind !== "media" || item.documentRevision !== revision) throw new Error("原文件已删除或替换，请重新打开附件。");
+    return change(item);
+  });
+}
+
+export function updateNotebook(id, change) {
+  return updateEntry(id,item => {
+    if (item?.kind !== "note" || !item.documentNotebook) throw new Error("笔记本已删除，请另选一个。");
+    return change(item);
+  });
+}
+
 export function deleteEntry(id) {
   return transaction(["entries", "snapshots"], "readwrite", store => {
     const snapshots = store("snapshots");

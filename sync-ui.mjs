@@ -1,5 +1,5 @@
-import { pack, restoreSnapshot, snapshot, syncDirection, unpack } from "./sync-data.mjs?v=two-textbooks-1";
-import { github, repositoryName } from "./sync-github.mjs?v=hourly-sync-1";
+import { pack, restoreSnapshot, snapshot, syncDirection, unpack } from "./sync-data.mjs?v=document-reader-1";
+import { github, repositoryName } from "./sync-github.mjs?v=document-reader-1";
 
 const $ = id => document.getElementById(id);
 const dialog = $("sync-dialog");
@@ -58,7 +58,7 @@ function checkSchedule() {
 }
 
 function hasOpenEditor() {
-  return Boolean(document.querySelector("#entry-dialog[open], #module-dialog[open], #tab-dialog[open], #snapshot-dialog[open], #annotation-dialog[open], #confirm-dialog[open]"));
+  return Boolean(document.querySelector("#document-reader[open], #entry-dialog[open], #module-dialog[open], #tab-dialog[open], #snapshot-dialog[open], #annotation-dialog[open], #confirm-dialog[open]"));
 }
 
 function confirmed(choice) {

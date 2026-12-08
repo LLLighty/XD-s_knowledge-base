@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172b29"><title lang="en">XD’s knowledge base</title>
-<link rel="stylesheet" href="library.css?v=hourly-sync-1"><link rel="stylesheet" href="note-editor.css?v=note-diagrams-1"><script type="module" src="library.mjs?v=pin-styles-1"></script>
+<link rel="stylesheet" href="library.css?v=hourly-sync-1"><link rel="stylesheet" href="note-editor.css?v=note-diagrams-1"><link rel="stylesheet" href="document-reader.css"><script type="module" src="library.mjs?v=document-reader-1"></script>
 </head><body>
 <div class="workspace">
   <aside class="sidebar">
@@ -41,7 +41,7 @@
           <button class="secondary" id="manage-module" hidden>编辑模块</button>
           <button class="secondary" id="import-notes" title="导入 Markdown（.md）或纯文本（.txt）">导入笔记</button>
           <button class="secondary" id="add-link">添加链接</button>
-          <button class="secondary" id="import-media">上传图片或 PDF</button>
+          <button class="secondary" id="import-media">上传图片 / PDF / Word</button>
           <button class="primary" id="add-note">新建笔记</button>
         </div>
       </header>
@@ -90,7 +90,7 @@
   <label class="entry-title-field">标题<input id="entry-name" maxlength="180" required></label>
   <label>所属模块<select id="entry-module"></select></label>
   <label id="entry-tab-field" hidden>所属页签<select id="entry-tab"></select></label>
-  <label id="entry-file-field" hidden>附件<input id="entry-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,application/pdf,.pdf"><span id="entry-file-name" class="optional"></span></label>
+  <label id="entry-file-field" hidden>附件<input id="entry-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx"><span id="entry-file-name" class="optional"></span></label>
   <label>标签 <span class="optional">用逗号分隔</span><input id="entry-tags" placeholder="如：日语，复习"></label>
   <label id="entry-plain-field">备注<textarea id="entry-body" rows="5" placeholder="添加备注"></textarea></label>
   <div id="note-editor-mount"></div>
@@ -108,7 +108,7 @@
   <div class="dialog-header"><div><p id="detail-meta" class="metadata"></p><h2 id="detail-title"></h2></div><button class="icon close" aria-label="关闭">×</button></div>
   <div id="detail-tags" class="button-row"></div>
   <div id="detail-text"></div>
-  <div id="detail-media" hidden><img id="detail-image" alt="" hidden><a id="detail-download" class="secondary">下载附件</a></div>
+  <div id="detail-media" hidden><img id="detail-image" alt="" hidden><div class="button-row"><button type="button" id="open-document-reader" class="primary" hidden>阅读与批注</button><a id="detail-download" class="secondary">下载附件</a></div></div>
   <div class="button-row detail-actions"><a id="visit-url" class="secondary" target="_blank" rel="noopener" hidden>打开原网页</a><button id="edit-entry" class="secondary">编辑内容</button><button id="delete-entry" class="subtle danger">删除</button></div>
   <section id="snapshots" hidden aria-labelledby="snapshot-title">
     <h3 id="snapshot-title">网页快照</h3>
@@ -165,5 +165,5 @@
     </div>
   </section>
 </dialog>
-<script type="module" src="sync-ui.mjs?v=hourly-sync-1"></script>
+<script type="module" src="sync-ui.mjs?v=document-reader-1"></script>
 </body></html>
