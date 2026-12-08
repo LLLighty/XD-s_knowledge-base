@@ -1,4 +1,4 @@
-import * as storage from "./library-store.mjs?v=notebook-1";
+import * as storage from "./library-store.mjs?v=picture-notes-1";
 import { allowedImages, cleanTags, webUrl, matches, noteFromFile, orderedModules, toRectangle, isDocumentType, wordDocumentType } from "./library-core.mjs?v=document-reader-1";
 import { installModuleOrdering } from "./module-order.mjs";
 import { connectNotePin } from "./lesson-note-pin.mjs?v=pin-styles-1";
@@ -6,7 +6,7 @@ import { connectNoteEditor } from "./note-editor.mjs?v=notebook-1";
 import { mountNoteEditor } from "./note-editor-markup.mjs?v=notebook-1";
 import { activeCourse, studyProgress, studyProgressChanged } from "./study-progress.mjs?v=active-textbook-1";
 import { isAutomaticTitle, readLinkTitle } from "./link-title.mjs";
-import { createDocumentReader } from "./document-reader.mjs?v=notebook-1";
+import { createDocumentReader } from "./document-reader.mjs?v=picture-notes-1";
 import { cleanNote, clearImageUrls, noteText, renderNote } from "./note-document.mjs?v=notebook-1";
 import { offerMarkRemoval } from "./mark-menu.mjs";
 
@@ -490,7 +490,19 @@ async function viewEntry(id, repairTitle = true) {
   el("detail-dialog").classList.toggle("document-dialog",isNote);
   const text = el("detail-text");
   text.classList.toggle("note-prose",isNote);
-  if (isNote) renderNote(text,item,noteViewUrls);
+  if (isNote) {
+    renderNote(text,item,noteViewUrls);
+    for (const figure of text.querySelectorAll("figure[data-note-image]")) {
+      const imageId = figure.dataset.noteImage;
+      const picture = figure.querySelector("img");
+      const name = picture?.alt || "笔记配图";
+      const tools = create("div","","note-image-tools");
+      const edit = button("批注图片","secondary",() => void openNotePicture(item.id,imageId));
+      edit.setAttribute("aria-label","批注图片 · " + name);
+      tools.append(edit);
+      figure.append(tools);
+    }
+  }
   else { clearImageUrls(noteViewUrls); text.textContent = item.body; }
   text.hidden = !item.body && !item.noteHtml;
   showEntryMedia(item);
@@ -513,7 +525,9 @@ async function viewEntry(id, repairTitle = true) {
 function showEntryMedia(item) {
   if (mediaUrl) URL.revokeObjectURL(mediaUrl);
   mediaUrl = null;
-  el("open-document-reader").hidden = !isDocumentType(item?.file?.type);
+  const open = el("open-document-reader");
+  open.hidden = !isDocumentType(item?.file?.type) && !allowedImages.has(item?.file?.type);
+  open.textContent = allowedImages.has(item?.file?.type) ? "批注图片" : "阅读与批注";
   const image = el("detail-image");
   const download = el("detail-download");
   image.removeAttribute("src");
@@ -906,12 +920,23 @@ entryForm.addEventListener("submit", event => {
     }
   });
 });
+async function openNotePicture(id,imageId,markId) {
+  try {
+    const latest = await storage.getEntry(id);
+    const image = latest?.noteImages?.find(asset => asset.id === imageId);
+    if (image?.file) await documentReader.open(latest,markId,image);
+    else say("找不到原图片，请打开包含图片的笔记。");
+  } catch {
+    say("无法打开图片批注。");
+  }
+}
+
 el("open-document-reader").addEventListener("click", async () => {
   const id = activeEntry?.id;
   if (!id) return;
   try {
     const latest = await storage.getEntry(id);
-    if (activeEntry?.id === id && isDocumentType(latest?.file?.type)) await documentReader.open(latest);
+    if (activeEntry?.id === id && (isDocumentType(latest?.file?.type) || allowedImages.has(latest?.file?.type))) await documentReader.open(latest);
   } catch {
     say("无法读取文件，请重新打开附件。");
   }
@@ -1049,6 +1074,7 @@ if (!legacyLesson) {
     storageReady = true;
     const params = new URLSearchParams(location.search);
     const attachment = all.entries.find(item => item.id === params.get("attachment"));
-    if (isDocumentType(attachment?.file?.type)) await documentReader.open(attachment,params.get("mark"));
+    if (isDocumentType(attachment?.file?.type) || allowedImages.has(attachment?.file?.type)) await documentReader.open(attachment,params.get("mark"));
+    else if (params.has("note") && params.has("image")) await openNotePicture(params.get("note"),params.get("image"),params.get("mark"));
   }).catch(() => say("浏览器存储不可用，无法读取或保存资料。"));
 }

@@ -92,6 +92,24 @@ async function pdfSource(file) {
   }};
 }
 
+export async function openPicture(file) {
+  const url = URL.createObjectURL(file);
+  const picture = document.createElement("img");
+  picture.className = "document-picture";
+  picture.alt = "批注图片";
+  picture.draggable = false;
+  picture.src = url;
+  try {
+    await picture.decode();
+    if (!picture.naturalWidth) throw new Error("无法读取这张图片。");
+    picture.width = Math.min(readerWidth,picture.naturalWidth);
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  }
+  return {count:1,unit:"张",picture,destroy:() => URL.revokeObjectURL(url),render:async () => picture};
+}
+
 export function openDocument(file) {
   return file.type === "application/pdf" ? pdfSource(file) : wordSource(file);
 }

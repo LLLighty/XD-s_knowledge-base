@@ -1,8 +1,8 @@
 import { offerMarkRemoval } from "./mark-menu.mjs";
-import { openDocument } from "./document-source.mjs";
-import { cleanTags } from "./library-core.mjs";
-import { cleanNote, noteText, plainNote } from "./note-document.mjs?v=notebook-1";
-import * as storage from "./library-store.mjs?v=notebook-1";
+import { openDocument, openPicture } from "./document-source.mjs?v=picture-notes-1";
+import { allowedImages, cleanTags } from "./library-core.mjs";
+import { cleanNote, imageBlock, noteText, plainNote } from "./note-document.mjs?v=notebook-1";
+import * as storage from "./library-store.mjs?v=picture-notes-1";
 
 const svgNS = "http://www.w3.org/2000/svg";
 const inks = {yellow:"#f5c741",pink:"#ec7299",green:"#51a97d",blue:"#347fd1"};
@@ -30,7 +30,7 @@ const markup = `
     <div class="document-scroll" tabindex="0" aria-label="文档页面"><div class="document-sheet"><div class="document-content"></div><svg class="document-ink" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg></div></div>
     <aside class="document-sidebar">
       <p id="document-status" class="help" role="status"></p>
-      <div class="button-row">
+      <div class="button-row document-selection-actions">
         <button type="button" class="secondary" data-do="selection">高亮所选文字</button>
         <button type="button" class="secondary" data-do="comment">给选中文字写笔记</button>
       </div>
@@ -43,9 +43,9 @@ const markup = `
         <div class="button-row"><button type="submit" class="primary">保存批注</button><button type="button" class="secondary" data-do="cancel">取消</button><button type="button" class="subtle danger" data-do="remove">删除批注</button></div>
       </form>
       <section class="document-notebooks">
-        <h3>笔记本</h3>
-        <label>选择笔记本<select id="document-notebook"></select></label>
-        <label>新笔记本名称<input id="document-notebook-name" maxlength="100" placeholder="例如：资料阅读"></label>
+        <h3 id="document-destination-title">笔记本</h3>
+        <label><span id="document-destination-label">选择笔记本</span><select id="document-notebook"></select></label>
+        <label><span id="document-notebook-name-label">新笔记本名称</span><input id="document-notebook-name" maxlength="100" placeholder="例如：资料阅读"></label>
         <div class="button-row"><button type="button" class="secondary" data-do="create">创建笔记本</button><button type="button" class="secondary" data-do="clip">把当前批注加入</button><button type="button" class="secondary" data-do="open-notebook">打开笔记本</button></div>
       </section>
     </aside>
@@ -78,7 +78,34 @@ function inkNode(tag,attrs) {
   return node;
 }
 
-export function createDocumentReader(onUpdate, onOpenNotebook) {
+async function copyMarkedPicture(picture, ink, file) {
+  if (!ink.childElementCount) return file;
+  const scale = Math.min(1,1800/Math.max(picture.naturalWidth,picture.naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1,Math.round(picture.naturalWidth*scale));
+  canvas.height = Math.max(1,Math.round(picture.naturalHeight*scale));
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(picture,0,0,canvas.width,canvas.height);
+  ink.setAttribute("width",canvas.width);
+  ink.setAttribute("height",canvas.height);
+  const data = new XMLSerializer().serializeToString(ink);
+  const url = URL.createObjectURL(new Blob([data],{type:"image/svg+xml;charset=utf-8"}));
+  try {
+    const overlay = new Image();
+    overlay.src = url;
+    await overlay.decode();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(overlay,0,0,canvas.width,canvas.height);
+    return await new Promise((resolve,reject) => canvas.toBlob(blob => {
+      if (blob) resolve(blob);
+      else reject(new Error("无法生成带批注的图片。"));
+    },"image/png"));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export function createDocumentReader(onUpdate, onOpenNote) {
   const dialog = element("dialog");
   dialog.id = "document-reader";
   dialog.setAttribute("aria-labelledby","document-title");
@@ -94,7 +121,7 @@ export function createDocumentReader(onUpdate, onOpenNotebook) {
   const filter = $("#document-filter");
   const color = $("#document-color");
   const notebook = $("#document-notebook");
-  let entry, source, page, marks, selected, tool, draft, selection, gesture;
+  let entry, inlineImage, pictureMode, source, page, marks, selected, tool, draft, selection, gesture;
   let generation = 0;
   let rendering = 0;
   let busy = false;
@@ -143,7 +170,7 @@ export function createDocumentReader(onUpdate, onOpenNotebook) {
       return button;
     }));
     if (!items.length) $(".document-marks").append(element("p",search ? "没有匹配的批注。" : "还没有批注。","help"));
-    action("clip").disabled = busy || !notebook.value || !marks.some(mark => mark.id === selected);
+    action("clip").disabled = busy || !source || !notebook.value || (!pictureMode && !marks.some(mark => mark.id === selected));
     action("open-notebook").disabled = busy || !notebook.value;
   }
 
@@ -166,9 +193,10 @@ export function createDocumentReader(onUpdate, onOpenNotebook) {
   }
 
   async function reloadNotebooks(preferred = notebook.value) {
-    const notes = (await storage.records("entries")).filter(item => item.kind === "note" && item.documentNotebook);
-    notebook.replaceChildren(new Option("选择笔记本",""),...notes.sort((a,b) => b.updated-a.updated).map(note => new Option(note.name,note.id)));
-    notebook.value = notes.some(note => note.id === preferred) ? preferred : notes[0]?.id ?? "";
+    const notes = (await storage.records("entries")).filter(item => item.kind === "note" && (pictureMode || item.documentNotebook));
+    notebook.replaceChildren(new Option(pictureMode ? "选择笔记或笔记本" : "选择笔记本",""),
+      ...notes.sort((a,b) => b.updated-a.updated).map(note => new Option((pictureMode && note.documentNotebook ? "笔记本 · " : "") + note.name,note.id)));
+    notebook.value = notes.some(note => note.id === preferred) ? preferred : pictureMode ? "" : notes[0]?.id ?? "";
     list();
   }
 
@@ -212,12 +240,14 @@ export function createDocumentReader(onUpdate, onOpenNotebook) {
 
   async function saveChanges(change) {
     const current = generation;
-    const saved = await storage.updateDocumentEntry(entry.id,entry.documentRevision,record => ({
-      ...record,documentMarks:change(documentMarks(record)),updated:Date.now()
-    }));
+    const imageId = inlineImage?.id;
+    const update = record => ({...record,documentMarks:change(documentMarks(record))});
+    const saved = imageId ? await storage.updatePicture(entry.id,imageId,update) :
+      await storage.updateDocumentEntry(entry.id,entry.documentRevision,record => ({...update(record),updated:Date.now()}));
     if (current !== generation) return false;
     entry = saved;
-    marks = documentMarks(saved);
+    inlineImage = imageId ? saved.noteImages.find(image => image.id === imageId) : null;
+    marks = documentMarks(inlineImage ?? saved);
     return true;
   }
 
@@ -337,49 +367,62 @@ export function createDocumentReader(onUpdate, onOpenNotebook) {
   action("create").addEventListener("click",() => {
     const field = $("#document-notebook-name");
     const name = field.value.trim();
-    if (!name) { field.focus(); return report("请填写笔记本名称。"); }
+    if (!name) { field.focus(); return report(pictureMode ? "请填写新笔记名称。" : "请填写笔记本名称。"); }
     const id = crypto.randomUUID();
     const current = generation;
     void run(async () => {
-      await storage.saveEntries([{id,name,kind:"note",module:entry.module,tab:entry.tab ?? "",tags:[],body:"",url:"",documentNotebook:true,updated:Date.now()}]);
+      await storage.saveEntries([{id,name,kind:"note",module:entry.module,tab:entry.tab ?? "",tags:[],body:"",url:"",...(!pictureMode ? {documentNotebook:true} : {}),updated:Date.now()}]);
       if (current !== generation) return;
       field.value = "";
       await reloadNotebooks(id);
-      report("已创建笔记本，也可以在知识库中打开编辑。");
+      report(pictureMode ? "已创建笔记。可以把图片添加到这条笔记。" : "已创建笔记本，也可以在知识库中打开编辑。");
     });
   });
   action("open-notebook").addEventListener("click",() => {
     const id = notebook.value;
     if (!id) return;
     dialog.close();
-    void onOpenNotebook(id);
+    void onOpenNote(id);
   });
   action("clip").addEventListener("click",() => {
     const mark = marks.find(item => item.id === selected);
     const id = notebook.value;
-    if (!mark || !id) return;
-    const label = entry.name + " · 第 " + mark.page + " " + source.unit;
+    if (!id || !source || (!mark && !pictureMode)) return;
+    const current = generation;
+    const picture = source.picture;
+    const overlay = picture ? ink.cloneNode(true) : null;
+    const original = inlineImage ?? entry;
+    const imageName = inlineImage?.name ?? entry.fileName ?? entry.name;
+    const label = picture ? imageName : entry.name + " · 第 " + mark.page + " " + source.unit;
     const url = new URL("./",location.href);
-    url.searchParams.set("attachment",entry.id);
-    url.searchParams.set("mark",mark.id);
+    if (inlineImage) {
+      url.searchParams.set("note",entry.id);
+      url.searchParams.set("image",inlineImage.id);
+    } else url.searchParams.set("attachment",entry.id);
+    if (mark) url.searchParams.set("mark",mark.id);
     const heading = element("h3",label);
-    const link = element("a","打开原文批注");
+    const link = element("a",picture ? "打开原图与批注" : "打开原文批注");
     link.href = url.href;
-    const quote = element("blockquote",mark.quote);
-    const text = plainNote(mark.text);
-    const tags = element("p",mark.tags.map(tag => "#"+tag).join(" "));
+    const notes = picture ? marks : [mark];
+    const tagList = [...new Set(notes.flatMap(item => item.tags))];
     void run(async () => {
-      await storage.updateNotebook(id,previous => {
-        const container = cleanNote(previous.noteHtml ?? plainNote(previous.body).innerHTML,previous.noteImages ?? [],false,false);
+      const image = picture ? {id:crypto.randomUUID(),name:imageName,file:await copyMarkedPicture(picture,overlay,original.file)} : null;
+      await storage.appendNoteExcerpt(id,previous => {
+        const assets = previous.noteImages ?? [];
+        const container = cleanNote(previous.noteHtml ?? plainNote(previous.body).innerHTML,assets,false,false);
         container.append(heading,element("p"));
         container.lastElementChild.append(link);
-        if (mark.quote) container.append(quote);
-        if (mark.text) container.append(...text.children);
-        if (mark.tags.length) container.append(tags);
+        if (image) container.append(imageBlock(image.id,image.name));
+        for (const note of notes) {
+          if (note.quote) container.append(element("blockquote",note.quote));
+          if (note.text) container.append(...plainNote(note.text).children);
+        }
+        if (tagList.length) container.append(element("p",tagList.map(tag => "#"+tag).join(" ")));
         return {...previous,body:noteText(container),noteHtml:container.innerHTML,
-          tags:[...new Set([...previous.tags,...mark.tags])].slice(0,40),updated:Date.now()};
+          ...(image ? {noteImages:[...assets,image]} : {}),
+          tags:[...new Set([...previous.tags,...tagList])].slice(0,40),updated:Date.now()};
       });
-      report("已将批注加入笔记本。");
+      if (current === generation) report(picture ? "图片、标记和备注已加入笔记。" : "已将批注加入笔记本。");
     });
   });
 
@@ -390,14 +433,27 @@ export function createDocumentReader(onUpdate, onOpenNotebook) {
     if (source) void Promise.resolve(source.destroy()).catch(() => {});
     source = null;
     entry = null;
+    inlineImage = null;
     view.replaceChildren();
     void onUpdate();
   });
 
-  async function open(item, markId) {
+  async function open(item, markId, image = null) {
     const current = ++generation;
     entry = item;
-    marks = documentMarks(item);
+    inlineImage = image;
+    const file = image?.file ?? item.file;
+    pictureMode = Boolean(image) || allowedImages.has(file.type);
+    marks = documentMarks(image ?? item);
+    $(".document-pages").hidden = pictureMode;
+    $(".document-selection-actions").hidden = pictureMode;
+    dialog.querySelector('[data-tool="select"]').hidden = pictureMode;
+    $("#document-destination-title").textContent = pictureMode ? "添加到笔记" : "笔记本";
+    $("#document-destination-label").textContent = pictureMode ? "选择笔记或笔记本" : "选择笔记本";
+    action("clip").textContent = pictureMode ? "添加图片到笔记" : "把当前批注加入";
+    action("create").textContent = pictureMode ? "新建笔记" : "创建笔记本";
+    $("#document-notebook-name-label").textContent = pictureMode ? "新笔记名称" : "新笔记本名称";
+    action("open-notebook").textContent = pictureMode ? "打开笔记" : "打开笔记本";
     selected = null;
     draft = null;
     gesture = null;
@@ -410,13 +466,13 @@ export function createDocumentReader(onUpdate, onOpenNotebook) {
     action("prev").disabled = true;
     action("next").disabled = true;
     $("#document-page").textContent = "";
-    $("#document-title").textContent = item.name;
+    $("#document-title").textContent = image ? item.name + " · 图片批注" : item.name;
     if (!dialog.open) dialog.showModal();
-    setTool("select");
-    report("正在读取文档…");
+    setTool(pictureMode ? "circle" : "select");
+    report(pictureMode ? "正在读取图片…" : "正在读取文档…");
     list();
     try {
-      const resolved = await openDocument(item.file);
+      const resolved = await (pictureMode ? openPicture(file) : openDocument(file));
       if (current !== generation || !dialog.open) { await resolved.destroy(); return; }
       source = resolved;
       const mark = marks.find(item => item.id === markId && item.page <= source.count);
@@ -424,7 +480,7 @@ export function createDocumentReader(onUpdate, onOpenNotebook) {
       if (current !== generation) return;
       if (mark) await choose(mark);
       await reloadNotebooks();
-      if (current === generation && !sheet.hidden) setTool("select");
+      if (current === generation && !sheet.hidden) setTool(pictureMode ? "circle" : "select");
     } catch (error) {
       if (current === generation) report(error.message || "暂时无法读取文档。");
     }

@@ -114,6 +114,14 @@ export function saveEntries(entries) {
       groups.get(entry.module).push(entry);
     }
     const put = item => {
+      if (item.kind === "note" && item.noteImages?.length) {
+        const previous = table.get(item.id);
+        previous.onsuccess = () => putNotebookFields(withImageMarks(item,previous.result));
+        return;
+      }
+      putNotebookFields(item);
+    };
+    const putNotebookFields = item => {
       if (item.documentNotebook) {
         const lookup = table.get(item.id);
         lookup.onsuccess = () => table.put({...item,notebookSections:lookup.result?.notebookSections ?? item.notebookSections ?? []});
@@ -161,6 +169,15 @@ export function updateLinkTitle(previous, name) {
   });
 }
 
+function withImageMarks(item, previous) {
+  if (!item.noteImages?.length || !previous?.noteImages?.length) return item;
+  const oldImages = new Map(previous.noteImages.map(image => [image.id,image]));
+  return {...item,noteImages:item.noteImages.map(image => {
+    const stored = oldImages.get(image.id);
+    return stored?.documentMarks ? {...image,documentMarks:stored.documentMarks} : image;
+  })};
+}
+
 function updateEntry(id, change) {
   return transaction(["entries"], "readwrite", (store, finish, abort) => {
     const table = store("entries");
@@ -187,6 +204,22 @@ export function updateDocumentEntry(id, revision, change) {
 export function updateNoteContent(id, prior, change) {
   return updateEntry(id,item => {
     if (item?.kind !== "note" || item.noteHtml !== prior) throw new Error("笔记已更新，请重新打开后再修改。");
+    return change(item);
+  });
+}
+
+export function updatePicture(id, imageId, change) {
+  return updateEntry(id,item => {
+    if (item?.kind !== "note" || !item.noteImages?.some(image => image.id === imageId)) {
+      throw new Error("原图片已移除，请重新打开笔记。");
+    }
+    return {...item,noteImages:item.noteImages.map(image => image.id === imageId ? change(image) : image),updated:Date.now()};
+  });
+}
+
+export function appendNoteExcerpt(id, change) {
+  return updateEntry(id,item => {
+    if (item?.kind !== "note") throw new Error("目标笔记已删除，请重新选择。");
     return change(item);
   });
 }
@@ -300,7 +333,7 @@ export function saveLessonNote(id, name, content) {
       const previous = request.result;
       if (previous && previous.kind !== "note") return abort("同名记录不是笔记，请刷新后重试。");
       const defaults = {id,name,kind:"note",module:"",tab:"",tags:[],url:""};
-      const updated = {...(previous ?? defaults),...content,updated:Date.now()};
+      const updated = withImageMarks({...(previous ?? defaults),...content,updated:Date.now()},previous);
       table.put(updated);
       finish(updated);
     };

@@ -1,7 +1,7 @@
 import { mountNoteEditor } from "./note-editor-markup.mjs?v=notebook-1";
 import { connectNoteEditor } from "./note-editor.mjs?v=notebook-1";
 import { connectNotePin } from "./lesson-note-pin.mjs?v=pin-styles-1";
-import { getEntry, saveLessonNote } from "./library-store.mjs?v=study-workspace-1";
+import { getEntry, saveLessonNote } from "./library-store.mjs?v=picture-notes-1";
 
 const get = id => document.getElementById(id);
 

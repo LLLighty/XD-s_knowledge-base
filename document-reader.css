@@ -38,3 +38,7 @@
   .document-sidebar{border-left:0;border-top:1px solid var(--line)}
   .document-heading,.document-tools{padding:8px}
 }
+
+.document-picture{display:block;height:auto}
+.note-image-tools{display:flex;justify-content:flex-end;margin:7px 0 0}
+.note-image-tools .secondary{font-size:.85rem}
