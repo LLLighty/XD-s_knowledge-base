@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172b29"><title id="site-title">XD’s knowledge base</title>
-<link rel="stylesheet" href="library.css?v=settings-menu-1"><link rel="stylesheet" href="note-editor.css?v=notebook-1"><link rel="stylesheet" href="document-reader.css?v=picture-notes-1"><script type="module" src="library.mjs?v=settings-menu-1"></script>
+<link rel="stylesheet" href="library.css?v=emoji-picker-1"><link rel="stylesheet" href="note-editor.css?v=notebook-1"><link rel="stylesheet" href="document-reader.css?v=picture-notes-1"><script type="module" src="library.mjs?v=emoji-picker-1"></script>
 </head><body>
 <div class="workspace">
   <aside class="sidebar">
@@ -120,22 +120,22 @@
 <dialog id="icon-dialog" aria-labelledby="icon-dialog-title">
 <form>
   <div class="dialog-header"><h2 id="icon-dialog-title">图标设置</h2><button type="button" class="icon close" aria-label="关闭">×</button></div>
-  <p class="help">名称和 Emoji 可分别设置，留空使用默认值。</p>
+  <p class="help">点击图标打开 Emoji 列表。名称留空时使用默认名称。</p>
   <div class="icon-settings-fields">
     <fieldset class="appearance-row" data-appearance-row="all">
       <legend>全部内容</legend>
       <label>名称<input data-name-field="all" maxlength="60" placeholder="全部内容"></label>
-      <label>Emoji<span class="icon-input-row"><span data-icon-preview="all" aria-hidden="true"></span><input data-icon-field="all" maxlength="32" placeholder="例如 🗂️"></span></label>
+      <div class="emoji-form-field"><span>Emoji</span><input type="hidden" data-icon-field="all"></div>
     </fieldset>
     <fieldset class="appearance-row" data-appearance-row="notebooks">
       <legend>笔记本</legend>
       <label>名称<input data-name-field="notebooks" maxlength="60" placeholder="笔记本"></label>
-      <label>Emoji<span class="icon-input-row"><span data-icon-preview="notebooks" aria-hidden="true"></span><input data-icon-field="notebooks" maxlength="32" placeholder="例如 📚"></span></label>
+      <div class="emoji-form-field"><span>Emoji</span><input type="hidden" data-icon-field="notebooks"></div>
     </fieldset>
     <fieldset class="appearance-row" data-appearance-row="site">
       <legend>网站</legend>
       <label>名称<input data-name-field="site" maxlength="60" placeholder="XD’s knowledge base"></label>
-      <label>Emoji<span class="icon-input-row"><span data-icon-preview="site" aria-hidden="true"></span><input data-icon-field="site" maxlength="32" placeholder="例如 ❄️"></span></label>
+      <div class="emoji-form-field"><span>Emoji</span><input type="hidden" data-icon-field="site"></div>
     </fieldset>
   </div>
   <p class="error" role="alert"></p>
@@ -147,7 +147,7 @@
 <form id="module-form">
   <div class="dialog-header"><h2 id="module-title">新建模块</h2><button type="button" class="icon close" aria-label="关闭">×</button></div>
   <label>模块名称<input id="module-name" required maxlength="40" placeholder="如：语言学习、工作方法"></label>
-  <label>模块 Emoji <span class="optional">选填</span><span class="icon-input-row"><span id="module-icon-preview" aria-hidden="true">▱</span><input id="module-icon" maxlength="32" placeholder="例如 🎮"></span></label>
+  <div class="emoji-form-field"><span>模块 Emoji</span><input type="hidden" id="module-icon"></div>
   <label>模块说明 <span class="optional">选填</span><input id="module-description" maxlength="140"></label>
   <div class="dialog-footer"><button type="button" id="remove-module" class="subtle danger" hidden>删除空模块</button><button type="submit" class="primary">保存模块</button></div>
   <p class="error" role="alert"></p>

@@ -9,7 +9,8 @@ import { isAutomaticTitle, readLinkTitle } from "./link-title.mjs";
 import { createDocumentReader } from "./document-reader.mjs?v=picture-notes-1";
 import { cleanNote, clearImageUrls, noteText, renderNote } from "./note-document.mjs?v=notebook-1";
 import { offerContextAction, offerMarkRemoval } from "./mark-menu.mjs?v=settings-menu-1";
-import { appearanceName, displayEmoji, validateEmoji } from "./site-icons.mjs?v=settings-menu-1";
+import { appearanceName, displayEmoji, validateEmoji } from "./site-icons.mjs?v=emoji-picker-1";
+import { connectEmojiField } from "./emoji-picker.mjs";
 import { connectBatchEntry } from "./batch-entry.mjs";
 
 const legacyLesson = location.hash.match(/^#lesson-\d{1,2}$/);
@@ -361,9 +362,7 @@ async function formSave(form, work) {
   finally { submit.disabled = false; }
 }
 
-function updateModuleIcon() {
-  el("module-icon-preview").textContent = displayEmoji(el("module-icon").value,"▱");
-}
+const updateModuleIcon = connectEmojiField(el("module-icon"),{label:"模块",fallback:"▱"});
 
 function showModule(module) {
   if (!storageReady) return;
@@ -809,7 +808,6 @@ el("note-files").addEventListener("change", event => {
   void importNotes(files, filter.module, filter.tab ?? "");
 });
 
-el("module-icon").addEventListener("input",updateModuleIcon);
 el("module-form").addEventListener("submit", event => {
   event.preventDefault();
   void formSave(event.currentTarget, async () => {

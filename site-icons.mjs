@@ -1,5 +1,7 @@
 import { offerContextAction } from "./mark-menu.mjs?v=settings-menu-1";
 
+import { connectEmojiField } from "./emoji-picker.mjs";
+
 const settingsKey = "covered-snow:appearance-icons";
 const defaults = {site:"▦",all:"▤",notebooks:"▥"};
 const defaultNames = {site:"XD’s knowledge base",all:"全部内容",notebooks:"笔记本"};
@@ -78,10 +80,10 @@ function connectSettings() {
   const names = [...form.querySelectorAll("input[data-name-field]")];
   const rows = [...form.querySelectorAll("[data-appearance-row]")];
   const error = form.querySelector(".error");
-  const setPreview = field => {
+  const pickerRefresh = new Map(fields.map(field => {
     const key = field.dataset.iconField;
-    form.querySelector('[data-icon-preview="' + key + '"]').textContent = displayEmoji(field.value,defaults[key]);
-  };
+    return [field,connectEmojiField(field,{label:key === "site" ? "网站" : defaultNames[key],fallback:defaults[key]})];
+  }));
   let scope = "";
   function open(key = "") {
     scope = key;
@@ -89,7 +91,7 @@ function connectSettings() {
     for (const row of rows) row.hidden = Boolean(key && row.dataset.appearanceRow !== key);
     for (const field of fields) {
       field.value = displayEmoji(values[field.dataset.iconField],"");
-      setPreview(field);
+      pickerRefresh.get(field)();
     }
     for (const field of names) field.value = savedName(values,field.dataset.nameField);
     document.getElementById("icon-dialog-title").textContent = key === "site" ? "编辑网站名称和图标" : key ? "编辑入口名称和图标" : "图标设置";
@@ -106,13 +108,13 @@ function connectSettings() {
   for (const target of document.querySelectorAll("[data-appearance-edit]")) {
     target.addEventListener("contextmenu",event => offerContextAction(event,"编辑名称和图标",() => open(target.dataset.appearanceEdit)));
   }
-  for (const field of fields) field.addEventListener("input",() => { error.textContent = ""; setPreview(field); });
+  for (const field of fields) field.addEventListener("input",() => { error.textContent = ""; });
   for (const field of names) field.addEventListener("input",() => { error.textContent = ""; });
   document.getElementById("icon-reset").addEventListener("click",() => {
     for (const field of fields) {
       if (scope && field.dataset.iconField !== scope) continue;
       field.value = "";
-      setPreview(field);
+      pickerRefresh.get(field)();
     }
     for (const field of names) if (!scope || field.dataset.nameField === scope) field.value = "";
     error.textContent = "";
