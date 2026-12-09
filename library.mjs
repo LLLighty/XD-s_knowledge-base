@@ -11,6 +11,7 @@ import { cleanNote, clearImageUrls, noteText, renderNote } from "./note-document
 import { offerContextAction, offerMarkRemoval } from "./mark-menu.mjs?v=settings-menu-1";
 import { appearanceName, coverTitle, displayEmoji, saveCoverTitle, showsStudyProgress, validateEmoji } from "./site-icons.mjs?v=appearance-1";
 import { connectEmojiField } from "./emoji-picker.mjs";
+import { connectNoteOutline } from "./note-outline.mjs";
 import { connectLibraryAI } from "./library-ai.mjs?v=context-scope-1";
 import { connectCover, coverAssetId } from "./site-cover.mjs";
 import { connectBatchEntry } from "./batch-entry.mjs";
@@ -102,6 +103,7 @@ let storageReady = false;
 
 function findModule(id) { return all.modules.find(item => item.id === id); }
 
+const renderNoteOutline = connectNoteOutline(el("detail-dialog"));
 const libraryAI = connectLibraryAI({
   data:() => ({...all,current:activeEntry}),
   openSource(source) {
@@ -520,6 +522,7 @@ async function repairLinkTitle(item) {
 async function viewEntry(id, repairTitle = true) {
   const item = all.entries.find(entry => entry.id === id);
   if (!item) return;
+  if (activeEntry?.id !== item.id) el("detail-dialog").scrollTop = 0;
   activeEntry = item;
   const module = findModule(item.module);
   const tab = module?.tabs?.find(tab => tab.id === item.tab);
@@ -546,6 +549,7 @@ async function viewEntry(id, repairTitle = true) {
   }
   else { clearImageUrls(noteViewUrls); text.textContent = item.body; }
   text.hidden = !item.body && !item.noteHtml;
+  renderNoteOutline(isNote ? text : null);
   showEntryMedia(item);
   const isLink = item.kind === "link";
   const link = el("visit-url");
@@ -1002,6 +1006,7 @@ entryDialog.addEventListener("close", () => {
 });
 el("detail-dialog").addEventListener("close", () => {
   activeEntry = null;
+  renderNoteOutline(null);
   showEntryMedia(null);
   clearImageUrls(noteViewUrls);
 });

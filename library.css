@@ -143,3 +143,20 @@ dialog{width:min(520px,calc(100% - 24px));padding:22px;border:1px solid var(--li
 #theme-dialog output,#cover-dialog output{font-variant-numeric:tabular-nums;color:var(--muted);float:right}
 .theme-swatch{height:38px;border-radius:7px;border:1px solid var(--line);margin-bottom:10px}
 @media(max-width:520px){.cover-crop-controls{grid-template-columns:1fr}}
+
+#detail-dialog.has-note-outline{width:min(1180px,calc(100% - 24px))}
+.has-note-outline .note-reading-layout{display:grid;grid-template-columns:clamp(155px,20%,225px) minmax(0,1fr);gap:19px;align-items:start}
+#note-outline{position:sticky;top:10px;max-height:calc(100dvh - 74px);overflow:auto;overscroll-behavior:contain;margin-top:18px;border:1px solid var(--line);border-radius:9px;background:#f8fbf8}
+#note-outline summary{cursor:pointer;padding:7px 11px;font-size:.9rem;font-weight:700}
+#note-outline ul{list-style:none;margin:0;padding:1px 6px 7px}
+#note-outline li{--outline-depth:0}
+#note-outline li[data-level="1"]{--outline-depth:1}
+#note-outline li[data-level="2"]{--outline-depth:2}
+#note-outline button{display:block;width:100%;padding:5px 6px 5px calc(7px + var(--outline-depth) * 13px);text-align:left;line-height:1.35;font-size:.85rem;overflow-wrap:anywhere;border:0;border-radius:5px;background:none}
+#note-outline button:is(:hover,[aria-current="location"]){background:var(--soft);color:var(--green)}
+#note-outline button[aria-current="location"]{font-weight:700}
+#detail-text :is(h2,h3,h4):focus{outline:none}
+@media(max-width:740px){
+  .has-note-outline .note-reading-layout{grid-template-columns:minmax(0,1fr);gap:0}
+  #note-outline{top:0;z-index:2;margin-top:10px;max-height:38dvh}
+}
