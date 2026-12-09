@@ -4,13 +4,16 @@ import { instructions, promptWithSources, selectSources } from "./library-ai-ski
 const markup = `
   <div class="dialog-header ai-header">
     <div><h2 id="ai-heading">知识库助手</h2><p id="ai-connection-state" class="help"></p></div>
-    <button type="button" class="icon" data-ai="close" aria-label="关闭 AI 对话">×</button>
+    <div class="ai-header-actions">
+      <button type="button" class="subtle" data-ai="reset">清空对话</button>
+      <button type="button" class="icon" data-ai="close" aria-label="关闭 AI 对话">×</button>
+    </div>
   </div>
   <div class="ai-top-controls">
     <label>模型连接<select data-ai="connection" aria-label="模型连接"></select></label>
-    <button type="button" class="secondary" data-ai="connect" aria-expanded="true">连接设置</button>
+    <button type="button" class="secondary" data-ai="connect" aria-expanded="false" aria-controls="ai-config">连接设置</button>
   </div>
-  <form class="ai-config" data-ai="config">
+  <form id="ai-config" class="ai-config" data-ai="config" hidden>
     <div class="ai-config-fields">
       <label>服务<select name="provider"></select></label>
       <label>模型<select name="model" required></select></label>
@@ -23,7 +26,10 @@ const markup = `
     <p class="help">令牌只保留在当前页面，刷新后需重新填写。请求直接发往所选服务，可能产生 API 费用。</p>
     <div class="button-row"><button type="submit" class="primary">添加连接</button><button type="button" class="secondary" data-ai="disconnect" disabled>移除当前连接</button></div>
   </form>
-  <div class="ai-transcript" role="log" aria-label="对话记录" aria-live="polite"></div>
+  <div class="ai-conversation" data-ai="conversation">
+    <section class="ai-example" data-ai="example" aria-label="示例对话"></section>
+    <div class="ai-transcript" role="log" aria-label="对话记录" aria-live="polite" aria-relevant="additions text"></div>
+  </div>
   <section class="ai-review" data-ai="review" hidden>
     <h3>确认发送资料</h3>
     <p class="help" data-ai="review-hint"></p>
@@ -32,13 +38,15 @@ const markup = `
   </section>
   <p class="help ai-status" data-ai="status" role="status"></p>
   <form data-ai="composer" class="ai-composer">
-    <label>技能<select name="skill">
-      <option value="website">网页使用帮助 / 通用聊天</option>
+    <div class="ai-composer-tools"><label>回答范围<select name="skill">
+      <option value="website">通用对话</option>
       <option value="search">搜索知识库</option>
       <option value="note">总结当前笔记</option>
-    </select></label>
-    <label>消息<textarea name="question" rows="2" maxlength="5000" placeholder="例如：怎么给 PDF 添加批注？" required></textarea></label>
-    <div class="button-row"><button type="submit" class="primary">发送</button><button type="button" class="secondary" data-ai="stop" hidden>停止</button><button type="button" class="subtle" data-ai="reset">清空对话</button></div>
+    </select></label><span class="help ai-keyboard-hint" id="ai-keyboard-hint">Enter 发送 · Shift + Enter 换行</span></div>
+    <div class="ai-compose-row">
+      <textarea name="question" aria-label="消息" aria-describedby="ai-keyboard-hint" rows="2" maxlength="5000" placeholder="例如：怎么给 PDF 添加批注？" required></textarea>
+      <button type="submit" class="primary">发送</button><button type="button" class="secondary" data-ai="stop" hidden>停止</button>
+    </div>
   </form>`;
 
 function node(tag,text,className) {
@@ -64,6 +72,7 @@ export function connectLibraryAI({data,openSource}) {
   const config = get("config");
   const composer = get("composer");
   const picker = get("connection");
+  const conversation = get("conversation");
   const transcript = dialog.querySelector(".ai-transcript");
   const message = composer.elements.question;
   const skill = composer.elements.skill;
@@ -171,6 +180,7 @@ export function connectLibraryAI({data,openSource}) {
   function setConfig(show) {
     config.hidden = !show;
     if (!show) stopLookup();
+    dialog.classList.toggle("ai-show-config",show);
     get("connect").setAttribute("aria-expanded",String(show));
   }
   function tell(text = "") { get("status").textContent = text; }
@@ -178,6 +188,7 @@ export function connectLibraryAI({data,openSource}) {
     pending = null;
     get("review").hidden = true;
     get("preview").replaceChildren();
+    composer.querySelector('[type=submit]').disabled = Boolean(request);
   }
 
   function updateConnections() {
@@ -185,10 +196,14 @@ export function connectLibraryAI({data,openSource}) {
       ...Array.from(connections,([id,connection])=>new Option(providers[connection.provider].name+" · "+connection.model,id)));
     picker.value = active;
     const connection = connections.get(active);
-    dialog.querySelector("#ai-connection-state").textContent = connection ? new URL(connection.base).host : "添加模型服务的 API 令牌即可开始。";
+    dialog.querySelector("#ai-connection-state").textContent = connection ? new URL(connection.base).host : "连接模型后开始对话";
     picker.disabled = Boolean(request) || !connections.size;
     get("disconnect").disabled = Boolean(request) || !connection;
-    composer.querySelector('[type=submit]').disabled = Boolean(request) || !connection;
+    const sendButton = composer.querySelector('[type=submit]');
+    sendButton.disabled = Boolean(request || pending);
+    sendButton.textContent = connection ? "发送" : "连接模型";
+    sendButton.formNoValidate = !connection;
+    sendButton.hidden = Boolean(request);
     get("stop").hidden = !request;
     get("reset").disabled = Boolean(request) || !connection?.history.length;
     config.querySelector('[type=submit]').disabled = Boolean(request);
@@ -205,24 +220,60 @@ export function connectLibraryAI({data,openSource}) {
     return control;
   }
 
+  function chatMessage(role,text) {
+    const user = role === "user";
+    const item = node("article","","ai-turn ai-turn-"+role);
+    item.append(node("div",user ? "你" : "助手","ai-sender"),
+      node("div",text,"ai-message ai-"+role));
+    return item;
+  }
+
+  function drawExample() {
+    const actions = node("div","","ai-starters");
+    const prompts = [
+      ["website","怎么给 PDF 添加批注？","PDF 批注"],
+      ["search","找一下包含「日语」的资料。","搜索资料"],
+      ["note","请总结这条笔记的重点。","总结当前笔记"]
+    ];
+    for (const [mode,question,label] of prompts) {
+      const button = node("button",label,"secondary");
+      button.type = "button";
+      button.addEventListener("click",() => {
+        skill.value = mode;
+        skill.dispatchEvent(new Event("change"));
+        message.value = question;
+        message.focus({preventScroll:true});
+      });
+      actions.append(button);
+    }
+    get("example").append(node("p","示例对话","ai-example-label"),
+      chatMessage("user",prompts[0][1]),
+      chatMessage("assistant","在 PDF 附件里点「阅读与批注」，用工具栏添加高亮、圈画或标签笔记。"),
+      actions);
+  }
+
   function drawTranscript() {
     const history = connections.get(active)?.history ?? [];
     const elements = history.flatMap(turn => {
-      const user = node("article",turn.question,"ai-message ai-user");
-      user.setAttribute("aria-label","你");
-      const assistant = node("article",turn.answer,"ai-message ai-assistant");
-      assistant.setAttribute("aria-label","助手");
+      const user = chatMessage("user",turn.question);
+      const assistant = chatMessage("assistant",turn.answer);
       if (turn.sources.length) {
         const links = node("div","","ai-sources");
         links.append(...turn.sources.map(sourceButton));
-        assistant.append(links);
+        assistant.querySelector(".ai-message").append(links);
       }
       return [user,assistant];
     });
-    if (request) elements.push(node("article",request.question,"ai-message ai-user"));
-    if (!elements.length) elements.push(node("p","可以问网页怎么用，也可以先选择「搜索知识库」或「总结当前笔记」。","help"));
+    if (request) elements.push(chatMessage("user",request.question),
+      chatMessage("assistant","正在回复…"));
+    get("example").hidden = elements.length > 0;
     transcript.replaceChildren(...elements);
-    transcript.scrollTop = transcript.scrollHeight;
+    conversation.scrollTop = 0;
+    const latest = elements.at(-1);
+    if (latest) {
+      const top = latest.getBoundingClientRect().top - conversation.getBoundingClientRect().top;
+      conversation.scrollTop = Math.min(conversation.scrollHeight - conversation.clientHeight, Math.max(0,top-15));
+    }
   }
 
   function review(question,sources) {
@@ -238,6 +289,7 @@ export function connectLibraryAI({data,openSource}) {
       return item;
     }));
     get("review").hidden = false;
+    composer.querySelector('[type=submit]').disabled = true;
     get("approve").focus({preventScroll:true});
   }
 
@@ -255,8 +307,9 @@ export function connectLibraryAI({data,openSource}) {
     ]);
     request = {abort,question};
     message.value = "";
-    tell("正在等待模型回复…");
+    tell();
     updateConnections();
+    message.focus({preventScroll:true});
     try {
       const answer = await askModel(connection,instructions,[...history,{role:"user",content:promptWithSources(question,sources)}],abort.signal);
       connection.history.push({question,answer,sources:sources.map(({id,kind,title})=>({id,kind,title}))});
@@ -272,16 +325,22 @@ export function connectLibraryAI({data,openSource}) {
   }
 
   function open(mode) {
-    if (mode) skill.value = mode;
+    if (mode) {
+      skill.value = mode;
+      skill.dispatchEvent(new Event("change"));
+    }
     if (mode === "note" && !message.value) message.value = "请总结这条笔记的重点。";
     if (!dialog.open) dialog.showModal();
-    if (connections.has(active)) message.focus();
-    else config.elements.provider.focus();
+    if (mode || connections.has(active)) message.focus({preventScroll:true});
+    else get("connect").focus({preventScroll:true});
   }
 
   trigger.addEventListener("click",() => open());
   get("close").addEventListener("click",() => dialog.close());
-  get("connect").addEventListener("click",() => setConfig(config.hidden));
+  get("connect").addEventListener("click",() => {
+    setConfig(config.hidden);
+    if (!config.hidden) config.elements.provider.focus({preventScroll:true});
+  });
   get("stop").addEventListener("click",() => request?.abort.abort());
   get("cancel-review").addEventListener("click",() => { hideReview(); message.focus(); });
   get("approve").addEventListener("click",() => {
@@ -335,7 +394,13 @@ export function connectLibraryAI({data,openSource}) {
       message.focus();
     } catch (error) { tell(error.message); }
   });
-  message.addEventListener("input",hideReview);
+  message.addEventListener("input",() => { hideReview(); tell(); });
+  message.addEventListener("keydown",event => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (request || pending || !message.value.trim()) return;
+    composer.requestSubmit();
+  });
   skill.addEventListener("change",() => {
     hideReview();
     const phrases = {website:"例如：怎么给 PDF 添加批注？",search:"输入关键词，例如：战斗系统或日语语法",note:"例如：总结当前笔记的重点"};
@@ -344,7 +409,12 @@ export function connectLibraryAI({data,openSource}) {
   dialog.addEventListener("close",() => { hideReview(); stopLookup(); });
   composer.addEventListener("submit",event => {
     event.preventDefault();
-    if (request || !connections.has(active)) return;
+    if (request || pending) return;
+    if (!connections.has(active)) {
+      setConfig(true);
+      config.elements.provider.focus({preventScroll:true});
+      return;
+    }
     const question = message.value.trim();
     if (!question) return;
     const sources = selectSources(skill.value,question,data());
@@ -356,6 +426,7 @@ export function connectLibraryAI({data,openSource}) {
     else void send(question,[]);
   });
 
+  drawExample();
   onServiceEdited();
   updateConnections();
   return {open};

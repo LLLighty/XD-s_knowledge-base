@@ -12,7 +12,7 @@ import { offerContextAction, offerMarkRemoval } from "./mark-menu.mjs?v=settings
 import { appearanceName, coverTitle, displayEmoji, saveCoverTitle, showsStudyProgress, validateEmoji } from "./site-icons.mjs?v=appearance-1";
 import { connectEmojiField } from "./emoji-picker.mjs";
 import { connectNoteOutline } from "./note-outline.mjs";
-import { connectLibraryAI } from "./library-ai.mjs?v=model-picker-1";
+import { connectLibraryAI } from "./library-ai.mjs?v=ai-conversation-1";
 import { connectCover, coverAssetId } from "./site-cover.mjs";
 import { connectBatchEntry } from "./batch-entry.mjs";
 
