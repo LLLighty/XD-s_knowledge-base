@@ -2,7 +2,7 @@ import * as storage from "./library-store.mjs?v=picture-notes-1";
 import { allowedImages, cleanTags, webUrl, matches, noteFromFile, orderedModules, toRectangle, isDocumentType, wordDocumentType } from "./library-core.mjs?v=document-reader-1";
 import { installModuleOrdering } from "./module-order.mjs";
 import { connectNotePin } from "./lesson-note-pin.mjs?v=pin-styles-1";
-import { connectNoteEditor } from "./note-editor.mjs?v=table-selection-1";
+import { connectNoteEditor } from "./note-editor.mjs?v=cross-table-selection-1";
 import { mountNoteEditor } from "./note-editor-markup.mjs?v=table-edit-1";
 import { activeCourse, studyProgress, studyProgressChanged } from "./study-progress.mjs?v=active-textbook-1";
 import { isAutomaticTitle, readLinkTitle } from "./link-title.mjs";
