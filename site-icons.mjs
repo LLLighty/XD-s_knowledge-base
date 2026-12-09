@@ -24,6 +24,19 @@ function readAppearance() {
   catch { return {}; }
 }
 
+function writeAppearance(values) {
+  if (values.hideStudyProgress === true ||
+      Object.keys(defaults).some(key => displayEmoji(values[key],"") || savedName(values,key))) {
+    localStorage.setItem(settingsKey,JSON.stringify(values));
+  } else {
+    localStorage.removeItem(settingsKey);
+  }
+}
+
+export function showsStudyProgress() {
+  return readAppearance().hideStudyProgress !== true;
+}
+
 function savedName(data,key) {
   const input = data[key+"Name"];
   return typeof input === "string" ? input.trim().slice(0,60) : "";
@@ -69,6 +82,8 @@ function apply() {
   const wordmark = document.querySelector(".wordmark");
   if (wordmark) wordmark.title = name;
   setFavicon(displayEmoji(values.site,defaults.site));
+  const progress = document.getElementById("show-study-progress");
+  if (progress) progress.checked = values.hideStudyProgress !== true;
   window.dispatchEvent(new Event("library-appearance-changed"));
 }
 
@@ -100,6 +115,18 @@ function connectSettings() {
     names.find(field => !key || field.dataset.nameField === key)?.focus();
   }
   const settings = document.getElementById("settings-dialog");
+  const progress = document.getElementById("show-study-progress");
+  const settingsError = document.getElementById("settings-error");
+  progress.addEventListener("change",() => {
+    try {
+      writeAppearance({...readAppearance(),hideStudyProgress:!progress.checked});
+      settingsError.textContent = "";
+      apply();
+    } catch {
+      progress.checked = showsStudyProgress();
+      settingsError.textContent = "无法保存，请检查浏览器存储权限。";
+    }
+  });
   document.getElementById("open-settings").addEventListener("click",() => settings.showModal());
   document.getElementById("icon-settings").addEventListener("click",() => {
     settings.close();
@@ -121,7 +148,7 @@ function connectSettings() {
   });
   form.addEventListener("submit",event => {
     event.preventDefault();
-    const values = scope ? {...readAppearance()} : {};
+    const values = {...readAppearance()};
     for (const field of names) {
       if (!scope || field.dataset.nameField === scope) values[field.dataset.nameField+"Name"] = field.value.trim().slice(0,60);
     }
@@ -131,8 +158,7 @@ function connectSettings() {
       catch (failure) { error.textContent = failure.message; field.focus(); return; }
     }
     try {
-      if (Object.keys(defaults).some(key => displayEmoji(values[key],"") || savedName(values,key))) localStorage.setItem(settingsKey,JSON.stringify(values));
-      else localStorage.removeItem(settingsKey);
+      writeAppearance(values);
       apply();
       dialog.close();
     } catch {

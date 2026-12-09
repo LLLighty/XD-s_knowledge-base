@@ -9,7 +9,7 @@ import { isAutomaticTitle, readLinkTitle } from "./link-title.mjs";
 import { createDocumentReader } from "./document-reader.mjs?v=picture-notes-1";
 import { cleanNote, clearImageUrls, noteText, renderNote } from "./note-document.mjs?v=notebook-1";
 import { offerContextAction, offerMarkRemoval } from "./mark-menu.mjs?v=settings-menu-1";
-import { appearanceName, displayEmoji, validateEmoji } from "./site-icons.mjs?v=emoji-picker-1";
+import { appearanceName, displayEmoji, showsStudyProgress, validateEmoji } from "./site-icons.mjs?v=home-progress-1";
 import { connectEmojiField } from "./emoji-picker.mjs";
 import { connectBatchEntry } from "./batch-entry.mjs";
 
@@ -249,7 +249,7 @@ function render() {
   el("module-list").replaceChildren(...moduleList());
   renderModuleTabs(module);
   el("home-cover").hidden = Boolean(module) || notebookMode;
-  el("study-progress-grid").hidden = Boolean(module) || notebookMode;
+  el("study-progress-grid").hidden = Boolean(module) || notebookMode || !showsStudyProgress();
   renderStudyProgress();
   el("trail").textContent = document.title + " / " + name;
   el("view-title").textContent = name;

@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172b29"><title id="site-title">XD’s knowledge base</title>
-<link rel="stylesheet" href="library.css?v=emoji-picker-1"><link rel="stylesheet" href="note-editor.css?v=table-edit-1"><link rel="stylesheet" href="document-reader.css?v=picture-notes-1"><script type="module" src="library.mjs?v=table-edit-1"></script>
+<link rel="stylesheet" href="library.css?v=home-progress-1"><link rel="stylesheet" href="note-editor.css?v=table-edit-1"><link rel="stylesheet" href="document-reader.css?v=picture-notes-1"><script type="module" src="library.mjs?v=home-progress-1"></script>
 </head><body>
 <div class="workspace">
   <aside class="sidebar">
@@ -29,7 +29,7 @@
         <img class="cover-photo" src="images/covered-snow.jpg" width="1280" height="1706" alt="">
         <h2 id="cover-title" class="cover-title" data-appearance-name="site">XD’s knowledge base</h2>
       </section>
-      <div class="study-progress-grid" id="study-progress-grid">
+      <div class="study-progress-grid" id="study-progress-grid" hidden>
       <section class="study-progress" id="study-progress" aria-labelledby="study-progress-title">
         <div class="study-progress-head">
           <div><h2 id="study-progress-title">标日初级进度</h2><p id="study-progress-count">已完成 0 / 48 课</p></div>
@@ -115,6 +115,8 @@
   <button id="icon-settings" class="secondary settings-item" type="button">
     <strong>图标设置</strong><span>更改网站和侧栏入口的名称、Emoji</span>
   </button>
+  <label class="settings-toggle"><input id="show-study-progress" type="checkbox" checked> 首页显示日语学习进度</label>
+  <p id="settings-error" class="error" role="alert"></p>
 </dialog>
 
 <dialog id="icon-dialog" aria-labelledby="icon-dialog-title">

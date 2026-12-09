@@ -128,3 +128,6 @@ dialog{width:min(520px,calc(100% - 24px));padding:22px;border:1px solid var(--li
 .emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(41px,1fr));gap:5px;padding:4px}
 .emoji-choice{height:42px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;font:1.35rem "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
 .emoji-choice:hover,.emoji-choice[aria-pressed=true]{background:#e3efe7;border-color:#8bad9a}
+
+#settings-dialog .settings-toggle{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;cursor:pointer}
+#settings-dialog .settings-toggle input{width:1.125rem;height:1.125rem;margin:0;accent-color:#285546}
