@@ -11,6 +11,7 @@ import { cleanNote, clearImageUrls, noteText, renderNote } from "./note-document
 import { offerContextAction, offerMarkRemoval } from "./mark-menu.mjs?v=settings-menu-1";
 import { appearanceName, coverTitle, displayEmoji, saveCoverTitle, showsStudyProgress, validateEmoji } from "./site-icons.mjs?v=appearance-1";
 import { connectEmojiField } from "./emoji-picker.mjs";
+import { connectLibraryAI } from "./library-ai.mjs";
 import { connectCover, coverAssetId } from "./site-cover.mjs";
 import { connectBatchEntry } from "./batch-entry.mjs";
 
@@ -100,6 +101,16 @@ let importBusy = false;
 let storageReady = false;
 
 function findModule(id) { return all.modules.find(item => item.id === id); }
+
+const libraryAI = connectLibraryAI({
+  data:() => ({...all,current:activeEntry}),
+  openSource(source) {
+    if (source.kind === "module") {
+      if (el("detail-dialog").open) el("detail-dialog").close();
+      navigate(source.id);
+    } else return viewEntry(source.id);
+  }
+});
 
 const homeCover = connectCover({
   save:asset => storage.saveEntries([asset]),
@@ -516,6 +527,7 @@ async function viewEntry(id, repairTitle = true) {
   el("detail-title").textContent = item.name;
   el("detail-tags").replaceChildren(...item.tags.map(tag => tagButton(tag, true)));
   const isNote = item.kind === "note";
+  el("ask-entry-ai").hidden = !isNote;
   el("detail-dialog").classList.toggle("document-dialog",isNote);
   const text = el("detail-text");
   text.classList.toggle("note-prose",isNote);
@@ -970,6 +982,7 @@ el("open-document-reader").addEventListener("click", async () => {
     say("无法读取文件，请重新打开附件。");
   }
 });
+el("ask-entry-ai").addEventListener("click",() => { if (activeEntry?.kind === "note") libraryAI.open("note"); });
 el("edit-entry").addEventListener("click", () => { if (activeEntry) showEditor(activeEntry.kind, activeEntry); });
 el("delete-entry").addEventListener("click", async () => {
   const item = activeEntry;

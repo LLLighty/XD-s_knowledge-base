@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172b29"><title id="site-title">XD’s knowledge base</title>
-<link rel="stylesheet" href="library.css?v=settings-align-1"><link rel="stylesheet" href="note-editor.css?v=table-edit-1"><link rel="stylesheet" href="document-reader.css?v=picture-notes-1"><script type="module" src="library.mjs?v=appearance-1"></script>
+<link rel="stylesheet" href="library.css?v=settings-align-1"><link rel="stylesheet" href="note-editor.css?v=table-edit-1"><link rel="stylesheet" href="document-reader.css?v=picture-notes-1"><link rel="stylesheet" href="library-ai.css"><script type="module" src="library.mjs?v=library-ai-1"></script>
 </head><body>
 <div class="workspace">
   <aside class="sidebar">
@@ -233,7 +233,7 @@
   <div id="detail-tags" class="button-row"></div>
   <div id="detail-text"></div>
   <div id="detail-media" hidden><img id="detail-image" alt="" hidden><div class="button-row"><button type="button" id="open-document-reader" class="primary" hidden>阅读与批注</button><a id="detail-download" class="secondary">下载附件</a></div></div>
-  <div class="button-row detail-actions"><a id="visit-url" class="secondary" target="_blank" rel="noopener" hidden>打开原网页</a><button id="edit-entry" class="secondary">编辑内容</button><button id="delete-entry" class="subtle danger">删除</button></div>
+  <div class="button-row detail-actions"><a id="visit-url" class="secondary" target="_blank" rel="noopener" hidden>打开原网页</a><button id="edit-entry" class="secondary">编辑内容</button><button id="ask-entry-ai" class="secondary" type="button" hidden>问 AI</button><button id="delete-entry" class="subtle danger">删除</button></div>
   <section id="snapshots" hidden aria-labelledby="snapshot-title">
     <h3 id="snapshot-title">网页快照</h3>
     <p class="help">打开原网页后可截取所选标签页，也可以上传或粘贴已经截好的图片。</p>
