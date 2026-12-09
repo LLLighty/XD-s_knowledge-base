@@ -1,4 +1,4 @@
-import { askModel, prepareConnection, providers, readModels } from "./library-ai-api.mjs?v=model-picker-1";
+import { askModel, prepareConnection, providers, readModels } from "./library-ai-api.mjs?v=plain-chat-1";
 import { instructions, promptWithSources, selectSources } from "./library-ai-skills.mjs";
 import { connectNotePin } from "./lesson-note-pin.mjs?v=assistant-window-1";
 import { connectAssistantResize } from "./library-ai-resize.mjs";
@@ -42,12 +42,13 @@ const markup = `
   <p class="help ai-status" data-ai="status" role="status"></p>
   <form data-ai="composer" class="ai-composer">
     <div class="ai-composer-tools"><label>回答范围<select name="skill">
-      <option value="website">通用对话</option>
+      <option value="general">通用对话</option>
+      <option value="website">网页使用帮助</option>
       <option value="search">搜索知识库</option>
       <option value="note">总结当前笔记</option>
     </select></label><span class="help ai-keyboard-hint" id="ai-keyboard-hint">Enter 发送 · Shift + Enter 换行</span></div>
     <div class="ai-compose-row">
-      <textarea name="question" aria-label="消息" aria-describedby="ai-keyboard-hint" rows="2" maxlength="5000" placeholder="例如：怎么给 PDF 添加批注？" required></textarea>
+      <textarea name="question" aria-label="消息" aria-describedby="ai-keyboard-hint" rows="2" maxlength="5000" placeholder="输入消息…" required></textarea>
       <button type="submit" class="primary">发送</button><button type="button" class="secondary" data-ai="stop" hidden>停止</button>
     </div>
   </form>`;
@@ -302,7 +303,7 @@ export function connectLibraryAI({data,openSource}) {
   }
 
   function review(question,sources) {
-    pending = {question,sources,connection:active};
+    pending = {question,sources,mode:skill.value,connection:active};
     const connection = connections.get(active);
     get("review-hint").textContent = `将把以下 ${sources.length} 条资料的摘录，连同问题发给 ${new URL(connection.base).host}。`;
     get("preview").replaceChildren(...sources.map((source,index) => {
@@ -318,15 +319,15 @@ export function connectLibraryAI({data,openSource}) {
     get("approve").focus({preventScroll:true});
   }
 
-  async function send(question,sources) {
+  async function send(question,sources,mode) {
     const connection = connections.get(active);
     if (!connection || request) return;
     hideReview();
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(new Error("请求超时，请稍后重试。")),75_000);
-    // General chat never replays answers derived from separately authorized notes.
-    const usesSources = sources.length > 0;
-    const history = connection.history.filter(turn => Boolean(turn.sources.length) === usesSources).slice(-5).flatMap(turn => [
+    // Keep general chat isolated from turns answered using knowledge base instructions or excerpts.
+    const scope = sources.length ? "sources" : mode;
+    const history = connection.history.filter(turn => turn.scope === scope).slice(-5).flatMap(turn => [
       {role:"user",content:turn.question},
       {role:"assistant",content:turn.answer.slice(0,2200)}
     ]);
@@ -336,8 +337,8 @@ export function connectLibraryAI({data,openSource}) {
     updateConnections();
     message.focus({preventScroll:true});
     try {
-      const answer = await askModel(connection,instructions,[...history,{role:"user",content:promptWithSources(question,sources)}],abort.signal);
-      connection.history.push({question,answer,sources:sources.map(({id,kind,title})=>({id,kind,title}))});
+      const answer = await askModel(connection,mode === "general" ? undefined : instructions,[...history,{role:"user",content:promptWithSources(question,sources)}],abort.signal);
+      connection.history.push({question,answer,scope,sources:sources.map(({id,kind,title})=>({id,kind,title}))});
       tell("");
     } catch (failure) {
       if (!message.value) message.value = question;
@@ -373,7 +374,7 @@ export function connectLibraryAI({data,openSource}) {
   get("stop").addEventListener("click",() => request?.abort.abort());
   get("cancel-review").addEventListener("click",() => { hideReview(); message.focus(); });
   get("approve").addEventListener("click",() => {
-    if (pending?.connection === active) void send(pending.question,pending.sources);
+    if (pending?.connection === active) void send(pending.question,pending.sources,pending.mode);
   });
   get("reset").addEventListener("click",() => {
     if (request || !connections.has(active)) return;
@@ -432,7 +433,7 @@ export function connectLibraryAI({data,openSource}) {
   });
   skill.addEventListener("change",() => {
     hideReview();
-    const phrases = {website:"例如：怎么给 PDF 添加批注？",search:"输入关键词，例如：战斗系统或日语语法",note:"例如：总结当前笔记的重点"};
+    const phrases = {general:"输入消息…",website:"例如：怎么给 PDF 添加批注？",search:"输入关键词，例如：战斗系统或日语语法",note:"例如：总结当前笔记的重点"};
     message.placeholder = phrases[skill.value];
   });
   dialog.addEventListener("close",() => {
@@ -450,13 +451,15 @@ export function connectLibraryAI({data,openSource}) {
     }
     const question = message.value.trim();
     if (!question) return;
-    const sources = selectSources(skill.value,question,data());
-    if (skill.value !== "website" && !sources.length) {
+    const mode = skill.value;
+    const needsSources = mode === "search" || mode === "note";
+    const sources = needsSources ? selectSources(mode,question,data()) : [];
+    if (needsSources && !sources.length) {
       tell(skill.value === "note" ? "请先打开一条笔记，再点笔记里的「问 AI」。" : "没有匹配的资料，请试试更具体的关键词。");
       return;
     }
     if (sources.length) review(question,sources);
-    else void send(question,[]);
+    else void send(question,[],mode);
   });
 
   drawExample();

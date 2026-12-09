@@ -92,21 +92,23 @@ export async function readModels(options,signal) {
 function makeRequest(connection,system,messages) {
   const {protocol,model,base,token} = connection;
   const headers = {"Content-Type":"application/json",...authorization(protocol,token)};
+  const systemField = key => system ? {[key]:system} : {};
   if (protocol === "responses") {
-    return {url:base+"/responses",headers,body:{model,instructions:system,input:messages,store:false,max_output_tokens:1600}};
+    return {url:base+"/responses",headers,body:{model,...systemField("instructions"),input:messages,store:false,max_output_tokens:1600}};
   }
   if (protocol === "anthropic") {
-    return {url:base+"/messages",headers,body:{model,system,messages,max_tokens:1600}};
+    return {url:base+"/messages",headers,body:{model,...systemField("system"),messages,max_tokens:1600}};
   }
   if (protocol === "gemini") {
     return {url:base+"/models/"+encodeURIComponent(model)+":generateContent",headers,body:{
-      systemInstruction:{parts:[{text:system}]},
+      ...(system && {systemInstruction:{parts:[{text:system}]}}),
       contents:messages.map(item=>({role:item.role === "assistant" ? "model" : "user",parts:[{text:item.content}]})),
       generationConfig:{maxOutputTokens:1800}
     }};
   }
   const path = base.endsWith("/chat/completions") ? base : base+"/chat/completions";
-  return {url:path,headers,body:{model,messages:[{role:"system",content:system},...messages],stream:false}};
+  const chat = system ? [{role:"system",content:system},...messages] : messages;
+  return {url:path,headers,body:{model,messages:chat,stream:false}};
 }
 
 function responseText(protocol,data) {

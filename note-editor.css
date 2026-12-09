@@ -85,5 +85,6 @@ dialog.document-dialog{width:min(990px,calc(100% - 24px))}
 .note-table-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .note-table-buttons button{font-size:.8rem;padding:3px 7px}
 .note-table-buttons button[aria-pressed="true"]{background:#2d624d;color:white}
+.note-content.note-table-dragging,.note-content.note-table-dragging *{user-select:none}
 .note-table-status{color:var(--muted);font-size:.8rem;margin:4px 0}
 .note-content td[data-table-selected],.note-content th[data-table-selected]{background:#daeee3;box-shadow:inset 0 0 0 1px #649a7f}

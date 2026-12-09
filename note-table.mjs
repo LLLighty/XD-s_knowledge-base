@@ -60,6 +60,7 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
   let end = null;
   let press;
   let suppressClick = false;
+  let extendOnClick = false;
   let clipboard = null;
   const action = name => tools.querySelector('[data-table-action="'+name+'"]');
   const hint = tools.querySelector(".note-table-status");
@@ -106,7 +107,7 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
     for (const cell of root.querySelectorAll("[data-table-selected]")) cell.removeAttribute("data-table-selected");
     if (!root.contains(active)) active = null;
     const table = tableOf(active);
-    tools.hidden = !table;
+    if (!press?.dragging && !press?.held) tools.hidden = !table;
     if (!table) return;
     const model = layout(table);
     const rect = bounds(model);
@@ -114,16 +115,17 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
     action("copy").disabled = !rect;
     action("paste").disabled = false;
     if (!rect) {
-      hint.textContent = "长按单元格，或点「选区域」。";
+      hint.textContent = "双击选中文字 · 从格内拖动选区域";
       return;
     }
     for (let r=rect.top;r<rect.bottom;r++) for (let c=rect.left;c<rect.right;c++) {
       model.grid[r]?.[c]?.cell.setAttribute("data-table-selected","");
     }
-    hint.textContent = "已选 " + (rect.bottom-rect.top) + " 行 × " + (rect.right-rect.left) + " 列 · 点击另一角调整范围";
+    hint.textContent = "已选 " + (rect.bottom-rect.top) + " 行 × " + (rect.right-rect.left) + " 列" + (extendOnClick ? " · 点击另一角调整范围" : " · 可复制到另一张表格");
   }
 
   function keep(cell) {
+    if (press) return;
     if (active === cell || (anchor && (!cell || tableOf(anchor) === tableOf(cell)))) return;
     if (anchor && tableOf(anchor) !== tableOf(cell)) anchor = end = null;
     active = cell;
@@ -131,15 +133,16 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
   }
 
   function reset() {
-    clearTimeout(press?.timer);
-    press = undefined;
+    endPress();
     suppressClick = false;
     active = anchor = end = null;
+    extendOnClick = false;
     paint();
   }
 
-  function select(cell) {
+  function select(cell,clickToExtend = true) {
     active = anchor = end = cell;
+    extendOnClick = clickToExtend;
     doc().getSelection()?.removeAllRanges();
     paint();
   }
@@ -357,11 +360,23 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
     else if (name === "paste") void pasteButton();
     else structural(name);
   });
+  function endPress(event) {
+    if (!press || (event && event.pointerId !== press.id)) return;
+    clearTimeout(press.timer);
+    const {dragging,held} = press;
+    press = undefined;
+    root.classList.remove("note-table-dragging");
+    if (event?.type === "pointerup" && (dragging || held)) setCaret(active);
+    if (dragging || held) paint();
+  }
+
   root.addEventListener("pointerdown",event => {
-    suppressClick = false;
     const cell = getCell(event.target);
-    if (!cell || event.button !== 0) return;
-    const state = {id:event.pointerId,x:event.clientX,y:event.clientY,held:false};
+    if (!event.isPrimary || event.button !== 0) return;
+    endPress();
+    suppressClick = false;
+    if (!cell) return;
+    const state = {id:event.pointerId,x:event.clientX,y:event.clientY,cell,held:false,dragging:false};
     state.timer = setTimeout(() => {
       state.held = true;
       suppressClick = true;
@@ -371,15 +386,25 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
   });
   root.addEventListener("pointermove",event => {
     if (press?.id !== event.pointerId) return;
-    if (!press.held && Math.hypot(event.clientX-press.x,event.clientY-press.y)>8) clearTimeout(press.timer);
-    if (!press.held) return;
+    if (!press.dragging && Math.hypot(event.clientX-press.x,event.clientY-press.y)>8) {
+      clearTimeout(press.timer);
+      if (!press.held && event.pointerType === "touch") return;
+      press.dragging = true;
+      suppressClick = true;
+      root.setPointerCapture(event.pointerId);
+      root.classList.add("note-table-dragging");
+      select(press.cell,false);
+    }
+    if (!press.dragging) return;
+    event.preventDefault();
     const cell = getCell(doc().elementFromPoint(event.clientX,event.clientY));
     if (cell && tableOf(cell) === tableOf(anchor) && cell !== end) { end = cell; paint(); }
   });
-  function endPress() { clearTimeout(press?.timer); press = undefined; }
   root.addEventListener("pointerup",endPress);
   root.addEventListener("pointercancel",endPress);
-  root.addEventListener("pointerleave",endPress);
+  root.addEventListener("lostpointercapture",endPress);
+  root.addEventListener("pointerleave",event => { if (!press?.dragging) endPress(event); });
+  root.addEventListener("dragstart",event => { if (press) event.preventDefault(); });
   root.addEventListener("contextmenu",event => {
     if (press?.held && getCell(event.target)) event.preventDefault();
   });
@@ -388,15 +413,18 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
     if (suppressClick) {
       suppressClick = false;
       event.preventDefault();
-      doc().getSelection()?.removeAllRanges();
       return;
     }
-    if (anchor && cell && tableOf(cell) === tableOf(anchor)) {
+    if (anchor && extendOnClick && event.detail < 2 && cell && tableOf(cell) === tableOf(anchor)) {
       event.preventDefault();
       doc().getSelection()?.removeAllRanges();
       end = cell;
       paint();
-    } else if (anchor && tableOf(cell) !== tableOf(anchor)) reset();
+    } else if (anchor) {
+      anchor = end = null;
+      active = cell;
+      paint();
+    } else keep(cell);
   });
   root.addEventListener("keydown",event => {
     if (!anchor) return;
@@ -417,6 +445,7 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
     if (!event.shiftKey || !steps[event.key]) return;
     const model = layout(tableOf(anchor));
     const box = model.cells.get(end);
+    if (!box) return;
     const [dy,dx] = steps[event.key];
     const next = model.grid[box.r + (dy > 0 ? box.h : dy)]?.[box.c+(dx > 0 ? box.w : dx)]?.cell;
     if (next) { event.preventDefault(); end = next; paint(); }

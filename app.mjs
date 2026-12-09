@@ -2,7 +2,7 @@ import { volumes as standardVolumes, units as standardUnits, lessons as standard
 import { minnaLessons, minnaMediaFor } from "./minna-course.mjs?v=two-textbooks-1";
 import { getBook, putBook, openPdf, findLessonPages, makeDemo, colors, exportMarkedPdf } from "./pdf.mjs?v=two-textbooks-1";
 import { offerMarkRemoval } from "./mark-menu.mjs";
-import { connectLessonNotes } from "./lesson-notes.mjs?v=table-edit-1";
+import { connectLessonNotes } from "./lesson-notes.mjs?v=table-selection-1";
 import { completedDate, completionChanged, rememberCourse, resolveCourse, toggleLessonCompleted } from "./study-progress.mjs?v=active-textbook-1";
 
 const el = id => document.getElementById(id);

@@ -2,7 +2,7 @@ import * as storage from "./library-store.mjs?v=picture-notes-1";
 import { allowedImages, cleanTags, webUrl, matches, noteFromFile, orderedModules, toRectangle, isDocumentType, wordDocumentType } from "./library-core.mjs?v=document-reader-1";
 import { installModuleOrdering } from "./module-order.mjs";
 import { connectNotePin } from "./lesson-note-pin.mjs?v=pin-styles-1";
-import { connectNoteEditor } from "./note-editor.mjs?v=table-edit-1";
+import { connectNoteEditor } from "./note-editor.mjs?v=table-selection-1";
 import { mountNoteEditor } from "./note-editor-markup.mjs?v=table-edit-1";
 import { activeCourse, studyProgress, studyProgressChanged } from "./study-progress.mjs?v=active-textbook-1";
 import { isAutomaticTitle, readLinkTitle } from "./link-title.mjs";
@@ -12,7 +12,7 @@ import { offerContextAction, offerMarkRemoval } from "./mark-menu.mjs?v=settings
 import { appearanceName, coverTitle, displayEmoji, saveCoverTitle, showsStudyProgress, validateEmoji } from "./site-icons.mjs?v=appearance-1";
 import { connectEmojiField } from "./emoji-picker.mjs";
 import { connectNoteOutline } from "./note-outline.mjs";
-import { connectLibraryAI } from "./library-ai.mjs?v=assistant-window-1";
+import { connectLibraryAI } from "./library-ai.mjs?v=plain-chat-1";
 import { connectCover, coverAssetId } from "./site-cover.mjs";
 import { connectBatchEntry } from "./batch-entry.mjs";
 
