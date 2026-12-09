@@ -1,11 +1,14 @@
 import { askModel, prepareConnection, providers, readModels } from "./library-ai-api.mjs?v=model-picker-1";
 import { instructions, promptWithSources, selectSources } from "./library-ai-skills.mjs";
+import { connectNotePin } from "./lesson-note-pin.mjs?v=assistant-window-1";
+import { connectAssistantResize } from "./library-ai-resize.mjs";
 
 const markup = `
   <div class="dialog-header ai-header">
     <div><h2 id="ai-heading">知识库助手</h2><p id="ai-connection-state" class="help"></p></div>
     <div class="ai-header-actions">
       <button type="button" class="subtle" data-ai="reset">清空对话</button>
+      <button type="button" class="icon ai-pin" data-ai="pin" aria-label="置顶助手" aria-pressed="false" title="置顶助手"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 3.5l5 5-2.1 1.2-2.4 4.9.4 2.5-1 1-3.8-3.8L6 19l1-2.6 3.4-3.4-3.8-3.8 1-1 2.5.4 4.9-2.4z"/></svg></button>
       <button type="button" class="icon" data-ai="close" aria-label="关闭 AI 对话">×</button>
     </div>
   </div>
@@ -82,6 +85,28 @@ export function connectLibraryAI({data,openSource}) {
   let request = null;
   let lookup;
   let debounce;
+
+  connectAssistantResize(dialog);
+  const pin = connectNotePin({
+    panel:dialog,button:get("pin"),status:get("status"),
+    itemName:"助手",windowTitle:"知识库助手",windowClass:"floating-library-ai",
+    windowSize() {
+      const {width,height} = dialog.getBoundingClientRect();
+      return {width:Math.round(width),height:Math.round(height)};
+    },
+    canPin:() => dialog.open,
+    beforeMove:() => dialog.close(),
+    onMove(pinned) {
+      if (pinned) dialog.show();
+      else if (!dialog.open) dialog.showModal();
+      get("pin").focus({preventScroll:true});
+    }
+  });
+
+  function closeAssistant() {
+    pin.close();
+    dialog.close();
+  }
 
   for (const [id,provider] of Object.entries(providers)) config.elements.provider.add(new Option(provider.name,id));
   function configurationHint() {
@@ -214,7 +239,7 @@ export function connectLibraryAI({data,openSource}) {
     const control = node("button",`[${index+1}] ${item.title}`,"secondary ai-source-link");
     control.type = "button";
     control.addEventListener("click",() => {
-      dialog.close();
+      closeAssistant();
       void openSource(item);
     });
     return control;
@@ -330,13 +355,17 @@ export function connectLibraryAI({data,openSource}) {
       skill.dispatchEvent(new Event("change"));
     }
     if (mode === "note" && !message.value) message.value = "请总结这条笔记的重点。";
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      dialog.showModal();
+      drawTranscript();
+    }
+    if (pin.isPinned()) dialog.ownerDocument.defaultView.focus();
     if (mode || connections.has(active)) message.focus({preventScroll:true});
     else get("connect").focus({preventScroll:true});
   }
 
   trigger.addEventListener("click",() => open());
-  get("close").addEventListener("click",() => dialog.close());
+  get("close").addEventListener("click",closeAssistant);
   get("connect").addEventListener("click",() => {
     setConfig(config.hidden);
     if (!config.hidden) config.elements.provider.focus({preventScroll:true});
@@ -406,7 +435,11 @@ export function connectLibraryAI({data,openSource}) {
     const phrases = {website:"例如：怎么给 PDF 添加批注？",search:"输入关键词，例如：战斗系统或日语语法",note:"例如：总结当前笔记的重点"};
     message.placeholder = phrases[skill.value];
   });
-  dialog.addEventListener("close",() => { hideReview(); stopLookup(); });
+  dialog.addEventListener("close",() => {
+    if (dialog.open) return;
+    hideReview();
+    stopLookup();
+  });
   composer.addEventListener("submit",event => {
     event.preventDefault();
     if (request || pending) return;
