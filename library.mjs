@@ -11,7 +11,7 @@ import { cleanNote, clearImageUrls, noteText, renderNote } from "./note-document
 import { offerContextAction, offerMarkRemoval } from "./mark-menu.mjs?v=settings-menu-1";
 import { appearanceName, coverTitle, displayEmoji, saveCoverTitle, showsStudyProgress, validateEmoji } from "./site-icons.mjs?v=appearance-1";
 import { connectEmojiField } from "./emoji-picker.mjs";
-import { connectLibraryAI } from "./library-ai.mjs";
+import { connectLibraryAI } from "./library-ai.mjs?v=context-scope-1";
 import { connectCover, coverAssetId } from "./site-cover.mjs";
 import { connectBatchEntry } from "./batch-entry.mjs";
 

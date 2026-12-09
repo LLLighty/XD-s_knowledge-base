@@ -159,8 +159,9 @@ export function connectLibraryAI({data,openSource}) {
     hideReview();
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(new Error("请求超时，请稍后重试。")),75_000);
-    // Keep each provider's conversation separate. Original source excerpts are only sent on explicit review.
-    const history = connection.history.slice(-5).flatMap(turn => [
+    // General chat never replays answers derived from separately authorized notes.
+    const usesSources = sources.length > 0;
+    const history = connection.history.filter(turn => Boolean(turn.sources.length) === usesSources).slice(-5).flatMap(turn => [
       {role:"user",content:turn.question},
       {role:"assistant",content:turn.answer.slice(0,2200)}
     ]);
