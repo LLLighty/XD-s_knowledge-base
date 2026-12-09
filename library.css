@@ -56,7 +56,14 @@ dialog{width:min(520px,calc(100% - 24px));padding:22px;border:1px solid var(--li
 .study-progress-grid{margin-bottom:29px}
 .study-progress-grid .study-progress{margin:0}
 
-.entry-header-actions{display:flex;align-items:center;gap:7px}
+.entry-header-actions{gap:7px}
+.note-window-actions{position:sticky;top:22px;z-index:3;display:flex;align-items:flex-start;justify-content:flex-end;height:0;pointer-events:none}
+.note-window-actions .icon{pointer-events:auto}
+.note-window-actions .icon:not([aria-pressed=true]){background:var(--surface)}
+.note-window-actions .icon:not([aria-pressed=true]):hover{background:var(--soft)}
+:is(#entry-form,#detail-dialog)>.dialog-header{min-height:33px;padding-inline-end:43px}
+#entry-form:has(#entry-pin:not([hidden]))>.dialog-header{padding-inline-end:83px}
+.floating-library-note .note-window-actions{top:14px}
 .entry-pin{display:grid;place-items:center;color:#315c4c}
 .entry-pin[aria-pressed=true]{background:#285546;border-color:#285546;color:#fff}
 .entry-pin-status:empty{display:none}

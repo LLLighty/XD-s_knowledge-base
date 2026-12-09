@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172b29"><title id="site-title">XD’s knowledge base</title>
-<link rel="stylesheet" href="library.css?v=note-outline-1"><link rel="stylesheet" href="note-editor.css?v=table-delete-selection-1"><link rel="stylesheet" href="document-reader.css?v=picture-notes-1"><link rel="stylesheet" href="library-ai.css?v=assistant-window-1"><script type="module" src="library.mjs?v=table-delete-selection-1"></script>
+<link rel="stylesheet" href="library.css?v=sticky-note-close-1"><link rel="stylesheet" href="note-editor.css?v=table-delete-selection-1"><link rel="stylesheet" href="document-reader.css?v=picture-notes-1"><link rel="stylesheet" href="library-ai.css?v=assistant-window-1"><script type="module" src="library.mjs?v=table-delete-selection-1"></script>
 </head><body>
 <div class="workspace">
   <aside class="sidebar">
@@ -198,13 +198,11 @@
 
 <dialog id="entry-dialog">
 <form id="entry-form">
-  <div class="dialog-header">
-    <h2 id="entry-title">新建笔记</h2>
-    <div class="entry-header-actions">
-      <button type="button" id="entry-pin" class="icon entry-pin" aria-label="置顶笔记" aria-pressed="false" title="置顶笔记" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 3.5l5 5-2.1 1.2-2.4 4.9.4 2.5-1 1-3.8-3.8-5.5 5.5 1-2.6 3.4-3.4-3.8-3.8 1-1 2.5.4 4.9-2.4z"/></svg></button>
-      <button type="button" id="entry-close" class="icon" aria-label="关闭">×</button>
-    </div>
+  <div class="note-window-actions entry-header-actions">
+    <button type="button" id="entry-pin" class="icon entry-pin" aria-label="置顶笔记" aria-pressed="false" title="置顶笔记" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 3.5l5 5-2.1 1.2-2.4 4.9.4 2.5-1 1-3.8-3.8-5.5 5.5 1-2.6 3.4-3.4-3.8-3.8 1-1 2.5.4 4.9-2.4z"/></svg></button>
+    <button type="button" id="entry-close" class="icon" aria-label="关闭">×</button>
   </div>
+  <div class="dialog-header"><h2 id="entry-title">新建笔记</h2></div>
   <p id="entry-pin-status" class="help entry-pin-status" role="status"></p>
   <label id="link-field" hidden>网页链接<input id="entry-url" type="url" placeholder="https://"></label>
   <label class="entry-title-field">标题<input id="entry-name" maxlength="180" required></label>
@@ -229,7 +227,8 @@
 </dialog>
 
 <dialog id="detail-dialog" class="wide">
-  <div class="dialog-header"><div><p id="detail-meta" class="metadata"></p><h2 id="detail-title"></h2></div><button class="icon close" aria-label="关闭">×</button></div>
+  <div class="note-window-actions"><button type="button" class="icon close" aria-label="关闭">×</button></div>
+  <div class="dialog-header"><div><p id="detail-meta" class="metadata"></p><h2 id="detail-title"></h2></div></div>
   <div id="detail-tags" class="button-row"></div>
   <div class="note-reading-layout">
     <nav id="note-outline" aria-label="笔记目录" hidden>
