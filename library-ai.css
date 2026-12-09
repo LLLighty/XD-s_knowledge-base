@@ -32,3 +32,7 @@
 }
 #library-ai-dialog .ai-proxy{display:flex;align-items:center;gap:7px}
 #library-ai-dialog .ai-proxy input{width:auto;margin:0;accent-color:var(--green)}
+
+.ai-model-tools{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.ai-model-tools button{min-height:30px;padding:4px 8px;font-size:.85rem}
+.ai-model-tools p{flex:1;min-width:110px}

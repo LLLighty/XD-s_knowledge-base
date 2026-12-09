@@ -1,4 +1,4 @@
-import { askModel, prepareConnection, providers } from "./library-ai-api.mjs";
+import { askModel, prepareConnection, providers, readModels } from "./library-ai-api.mjs?v=model-picker-1";
 import { instructions, promptWithSources, selectSources } from "./library-ai-skills.mjs";
 
 const markup = `
@@ -13,11 +13,12 @@ const markup = `
   <form class="ai-config" data-ai="config">
     <div class="ai-config-fields">
       <label>服务<select name="provider"></select></label>
-      <label>模型 ID<input name="model" maxlength="150" autocomplete="off" spellcheck="false" required></label>
+      <label>模型<select name="model" required></select></label>
     </div>
     <label class="ai-proxy" data-ai="proxy-choice"><input name="proxy" type="checkbox"> 使用自己的代理地址</label>
     <label data-ai="custom-address">API 基础地址<input name="base" type="url" autocomplete="off" placeholder="https://你的服务地址/v1"></label>
     <label>API 令牌<input name="token" type="password" autocomplete="new-password" spellcheck="false" required></label>
+    <div class="ai-model-tools"><button type="button" class="secondary" data-ai="read-models">读取可用模型</button><p class="help" data-ai="model-status" role="status"></p></div>
     <p class="help" data-ai="destination"></p>
     <p class="help">令牌只保留在当前页面，刷新后需重新填写。请求直接发往所选服务，可能产生 API 费用。</p>
     <div class="button-row"><button type="submit" class="primary">添加连接</button><button type="button" class="secondary" data-ai="disconnect" disabled>移除当前连接</button></div>
@@ -70,6 +71,8 @@ export function connectLibraryAI({data,openSource}) {
   let active = "";
   let pending = null;
   let request = null;
+  let lookup;
+  let debounce;
 
   for (const [id,provider] of Object.entries(providers)) config.elements.provider.add(new Option(provider.name,id));
   function configurationHint() {
@@ -78,11 +81,96 @@ export function connectLibraryAI({data,openSource}) {
     get("proxy-choice").hidden = !preset.base;
     get("custom-address").hidden = !custom;
     config.elements.base.required = custom;
-    config.elements.model.placeholder = preset.example;
     get("destination").textContent = custom ? "填写你信任的兼容接口地址。令牌与请求将发到此地址。" : "请求地址 " + preset.base;
   }
+  function presetModels() {
+    const id = config.elements.provider.value;
+    const example = id === "custom" ? "" : providers[id].example;
+    return example ? [{id:example,name:"常用模型"}] : [];
+  }
+
+  function populateModels(items,preferred = "") {
+    const field = config.elements.model;
+    field.replaceChildren(new Option(items.length ? "请选择模型" : "填令牌后读取模型",""),...items.map(item =>
+      new Option(item.name && item.name !== item.id ? item.name + " · " + item.id : item.id,item.id)));
+    field.value = items.some(item=>item.id === preferred) ? preferred : "";
+  }
+
+  function stopLookup() {
+    clearTimeout(debounce);
+    if (lookup) {
+      lookup.abort();
+      get("model-status").textContent = "已取消读取模型列表。";
+    }
+    lookup = undefined;
+    get("read-models").textContent = "读取可用模型";
+  }
+
+  const serviceOptions = () => ({
+    provider:config.elements.provider.value,
+    base:get("custom-address").hidden ? "" : config.elements.base.value.trim(),
+    token:config.elements.token.value.trim()
+  });
+
+  function onServiceEdited() {
+    stopLookup();
+    configurationHint();
+    populateModels(presetModels());
+    get("model-status").textContent = "填写令牌后可读取账号模型列表。";
+  }
+
+  async function loadModels(explicit = false) {
+    stopLookup();
+    const options = serviceOptions();
+    const status = get("model-status");
+    if (!options.token || (!get("custom-address").hidden && !options.base)) {
+      if (explicit) status.textContent = "请先填写令牌和所需的 API 地址。";
+      return;
+    }
+    const controller = new AbortController();
+    lookup = controller;
+    const timer = setTimeout(() => controller.abort(new Error("读取模型列表超时，请重试。")),16000);
+    const preferred = config.elements.model.value;
+    get("read-models").textContent = "重新读取";
+    status.textContent = "正在读取模型列表…";
+    try {
+      const models = await readModels(options,controller.signal);
+      if (lookup !== controller) return;
+      populateModels(models,preferred);
+      status.textContent = models.length ? `已读取 ${models.length} 个模型，请在下拉列表选择。` : "服务未返回可用于文字对话的模型。";
+    } catch (error) {
+      if (lookup !== controller) return;
+      const fallback = presetModels();
+      populateModels(fallback,preferred);
+      const detail = controller.signal.reason?.message || error.message || "暂时无法读取模型。";
+      status.textContent = detail + (fallback.length ? " 可尝试下拉框里的常用模型。" : "");
+    } finally {
+      clearTimeout(timer);
+      if (lookup === controller) {
+        lookup = undefined;
+        get("read-models").textContent = "重新读取";
+      }
+    }
+  }
+
+  config.elements.token.addEventListener("input",() => {
+    stopLookup();
+    populateModels(presetModels());
+    get("model-status").textContent = "";
+    if (config.elements.token.value.trim()) debounce = setTimeout(() => void loadModels(),700);
+  });
+  const endpointEdited = () => {
+    const hadToken = Boolean(config.elements.token.value);
+    config.elements.token.value = "";
+    onServiceEdited();
+    if (hadToken) get("model-status").textContent = "服务地址已更改，请重新填写该服务的令牌。";
+  };
+  config.elements.base.addEventListener("input",endpointEdited);
+  get("read-models").addEventListener("click",() => void loadModels(true));
+
   function setConfig(show) {
     config.hidden = !show;
+    if (!show) stopLookup();
     get("connect").setAttribute("aria-expanded",String(show));
   }
   function tell(text = "") { get("status").textContent = text; }
@@ -209,9 +297,9 @@ export function connectLibraryAI({data,openSource}) {
   config.elements.provider.addEventListener("change",() => {
     config.elements.proxy.checked = false;
     config.elements.base.value = "";
-    configurationHint();
+    endpointEdited();
   });
-  config.elements.proxy.addEventListener("change",configurationHint);
+  config.elements.proxy.addEventListener("change",endpointEdited);
   picker.addEventListener("change",() => {
     if (request) return;
     active = picker.value;
@@ -235,8 +323,7 @@ export function connectLibraryAI({data,openSource}) {
     if (request) return;
     try {
       const connection = prepareConnection({
-        provider:config.elements.provider.value,model:config.elements.model.value.trim(),
-        base:get("custom-address").hidden ? "" : config.elements.base.value.trim(),token:config.elements.token.value.trim()
+        ...serviceOptions(),model:config.elements.model.value
       });
       config.elements.token.value = "";
       active = crypto.randomUUID();
@@ -254,7 +341,7 @@ export function connectLibraryAI({data,openSource}) {
     const phrases = {website:"例如：怎么给 PDF 添加批注？",search:"输入关键词，例如：战斗系统或日语语法",note:"例如：总结当前笔记的重点"};
     message.placeholder = phrases[skill.value];
   });
-  dialog.addEventListener("close",hideReview);
+  dialog.addEventListener("close",() => { hideReview(); stopLookup(); });
   composer.addEventListener("submit",event => {
     event.preventDefault();
     if (request || !connections.has(active)) return;
@@ -269,7 +356,7 @@ export function connectLibraryAI({data,openSource}) {
     else void send(question,[]);
   });
 
-  configurationHint();
+  onServiceEdited();
   updateConnections();
   return {open};
 }
