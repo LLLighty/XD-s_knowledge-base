@@ -81,3 +81,9 @@ dialog.document-dialog{width:min(990px,calc(100% - 24px))}
 .mark-context-menu{position:fixed;z-index:9999;padding:4px;background:white;color:#823a2f;border:1px solid #d4ded7;border-radius:7px;box-shadow:0 4px 18px #18352a26}
 .mark-context-menu button{padding:6px 10px;background:white;color:inherit;border:0;border-radius:4px}
 .mark-context-menu button:is(:hover,:focus-visible){background:#f8eae6}
+
+.note-table-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.note-table-buttons button{font-size:.8rem;padding:3px 7px}
+.note-table-buttons button[aria-pressed="true"]{background:#2d624d;color:white}
+.note-table-status{color:var(--muted);font-size:.8rem;margin:4px 0}
+.note-content td[data-table-selected],.note-content th[data-table-selected]{background:#daeee3;box-shadow:inset 0 0 0 1px #649a7f}

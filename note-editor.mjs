@@ -3,6 +3,7 @@ import { cleanNote, clearImageUrls, imageBlock, mountImages, noteText, plainNote
 
 import { highlightInk, isTextHighlight, offerMarkRemoval } from "./mark-menu.mjs";
 import { diagramBlock } from "./note-diagram.mjs";
+import { connectNoteTable } from "./note-table.mjs";
 import { connectDiagramEditor } from "./note-diagram-editor.mjs";
 
 const byId = id => document.getElementById(id);
@@ -40,6 +41,12 @@ export function connectNoteEditor({
     }
   });
 
+  const tables = connectNoteTable({
+    root,tools:tableTools,changed,report:message,
+    clean:html => cleanNote(html,assets,true),
+    afterPaste:() => mountImages(root,assets,imageUrls)
+  });
+
   function message(text) { messageNode.textContent = text; }
 
   function currentRange() {
@@ -61,7 +68,7 @@ export function connectNoteEditor({
       caret = range.cloneRange();
       const block = ancestor(range,"h2,h3,h4,blockquote,pre");
       format.value = block?.localName ?? "p";
-      tableTools.hidden = !ancestor(range,"td,th");
+      tables.keep(ancestor(range,"td,th"));
       toolbar.querySelectorAll("[data-note-command]").forEach(button => {
         const command = button.dataset.noteCommand;
         if (command === "undo" || command === "redo") return;
@@ -109,22 +116,6 @@ export function connectNoteEditor({
     return table;
   }
 
-  function addCellLine(direction) {
-    const cell = ancestor(caret,"td,th");
-    if (!cell) return;
-    const row = cell.parentElement;
-    const table = cell.closest("table");
-    const blank = node => node.append(document.createElement("br"));
-    if (direction === "row") {
-      const next = row.parentElement.insertRow(row.sectionRowIndex+1);
-      for (let i = 0; i < row.cells.length; i++) blank(next.insertCell());
-    } else {
-      for (const line of table.rows) blank(line.insertCell(Math.min(line.cells.length,cell.cellIndex+1)));
-    }
-    focusRange();
-    changed();
-  }
-
   function block(action) {
     if (action === "task") {
       const task = taskBlock();
@@ -147,7 +138,7 @@ export function connectNoteEditor({
       diagrams.open();
     } else if (action === "rule") {
       insert(document.createElement("hr"),"<p><br></p>");
-    } else if (action === "row" || action === "column") addCellLine(action);
+    }
   }
 
   panel.addEventListener("mousedown",event => {
@@ -192,6 +183,7 @@ export function connectNoteEditor({
   format.addEventListener("change",() => command("formatBlock",format.value));
   root.addEventListener("paste",event => {
     event.preventDefault();
+    if (tables.paste(event)) return;
     const clipboard = event.clipboardData;
     const image = [...(clipboard?.files ?? [])].find(file => allowedImages.has(file.type));
     if (image) { void addImage(image); return; }
@@ -255,6 +247,7 @@ export function connectNoteEditor({
 
   function reset() {
     diagrams.close();
+    tables.reset();
     generation++;
     caret = null;
     assets = [];

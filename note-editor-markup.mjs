@@ -26,9 +26,19 @@ const panel = `
         <button type="button" data-note-command="redo">重做</button>
       </div>
     </div>
-    <div class="note-table-tools" id="note-table-tools" hidden>
-      <button type="button" class="subtle" data-note-insert="row">增加一行</button>
-      <button type="button" class="subtle" data-note-insert="column">增加一列</button>
+    <div class="note-table-tools" id="note-table-tools" aria-label="表格编辑" hidden>
+      <div class="note-table-buttons">
+        <button type="button" class="secondary" data-table-action="select" aria-pressed="false">选区域</button>
+        <button type="button" class="secondary" data-table-action="copy" disabled>复制区域</button>
+        <button type="button" class="secondary" data-table-action="paste">粘贴区域</button>
+        <button type="button" class="secondary" data-table-action="add-row" title="在当前单元格下方新增一行">增加一行</button>
+        <button type="button" class="secondary" data-table-action="add-column" title="在当前单元格右侧新增一列">增加一列</button>
+        <button type="button" class="subtle" data-table-action="delete-row">删除行</button>
+        <button type="button" class="subtle" data-table-action="delete-column">删除列</button>
+        <button type="button" class="subtle" data-table-action="delete-cell" title="删除当前格，同行后续内容左移">删除格</button>
+        <button type="button" class="subtle" data-table-action="clear-cell">清空格</button>
+      </div>
+      <p class="note-table-status" role="status"></p>
     </div>
     <div id="note-content" class="note-prose note-content" contenteditable="true" role="textbox" aria-label="笔记正文" aria-multiline="true" data-placeholder="开始写笔记，或用工具栏插入内容"></div>
     <p id="note-editor-status" class="help" role="status"></p>
