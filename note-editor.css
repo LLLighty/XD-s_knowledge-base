@@ -85,8 +85,11 @@ dialog.document-dialog{width:min(990px,calc(100% - 24px))}
 .note-table-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .note-table-buttons button{font-size:.8rem;padding:3px 7px}
 .note-table-buttons button[aria-pressed="true"]{background:#2d624d;color:white}
-.note-content.note-table-range-dragging::selection,.note-content.note-table-range-dragging *::selection{background:transparent;color:inherit}
-.note-content table[data-note-table-picked]{outline:2px solid var(--green);outline-offset:2px}
-.note-content table[data-note-table-picked] :is(td,th){background:var(--soft)}
+.note-content.note-table-dragging::selection,.note-content.note-table-dragging *::selection{background:transparent;color:inherit}
+.mark-context-menu[role="menu"]{max-height:calc(100dvh - 16px);overflow:auto}
+.mark-context-menu[role="menu"] button{display:block;width:100%;text-align:left;white-space:nowrap}
+.mark-context-menu.context-action-menu{color:var(--ink)}
+.mark-context-menu.context-action-menu button:is(:hover,:focus-visible){background:var(--soft)}
+.mark-context-menu.context-action-menu button[data-destructive]{color:#963d30}
 .note-table-status{color:var(--muted);font-size:.8rem;margin:4px 0}
 .note-content td[data-table-selected],.note-content th[data-table-selected]{background:#daeee3;box-shadow:inset 0 0 0 1px #649a7f}

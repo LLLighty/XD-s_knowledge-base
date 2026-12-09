@@ -1,3 +1,5 @@
+import { offerContextActions } from "./mark-menu.mjs?v=table-context-1";
+
 function layout(table) {
   const rows = Array.from(table.rows);
   const grid = rows.map(() => []);
@@ -54,14 +56,15 @@ function quote(text) {
   return /["\r\n\t]/.test(text) ? '"' + text.replaceAll('"','""') + '"' : text;
 }
 
-export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
+export function connectNoteTable({root,tools,changed,report,clean,afterPaste,extraContextActions}) {
   let active = null;
   let anchor = null;
   let end = null;
   let press;
   let suppressClick = false;
-  let selectedTables = [];
+  let extendOnClick = false;
   let clipboard = null;
+  let closeMenu;
   const action = name => tools.querySelector('[data-table-action="'+name+'"]');
   const hint = tools.querySelector(".note-table-status");
   const getCell = target => {
@@ -70,7 +73,6 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
   };
   const tableOf = cell => cell?.closest("table");
   const doc = () => root.ownerDocument;
-  const tablesIn = node => Array.from(node.querySelectorAll("table")).filter(table => !table.parentElement?.closest("table"));
 
   function setCaret(cell) {
     if (!cell) return;
@@ -106,35 +108,27 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
 
   function paint() {
     for (const cell of root.querySelectorAll("[data-table-selected]")) cell.removeAttribute("data-table-selected");
-    for (const table of root.querySelectorAll("[data-note-table-picked]")) table.removeAttribute("data-note-table-picked");
-    for (const table of selectedTables) table.setAttribute("data-note-table-picked","");
     if (!root.contains(active)) active = null;
     const table = tableOf(active);
-    if (!press) tools.hidden = !table;
+    if (!press?.dragging && !press?.held) tools.hidden = !table;
     if (!table) return;
     const model = layout(table);
     const rect = bounds(model);
     action("select").setAttribute("aria-pressed",String(Boolean(rect)));
-    const multiple = selectedTables.length > 0;
-    for (const button of tools.querySelectorAll("[data-table-action]")) button.disabled = multiple;
-    action("select").disabled = false;
-    action("copy").disabled = !rect && !multiple;
-    if (multiple) {
-      hint.textContent = "已选 " + selectedTables.length + " 张表格";
-      return;
-    }
+    action("copy").disabled = !rect;
+    action("paste").disabled = false;
     if (!rect) {
-      hint.textContent = "表内拖动选文字 · 跨表拖动选整张表";
+      hint.textContent = "双击选中文字 · 从格内拖动选区域";
       return;
     }
     for (let r=rect.top;r<rect.bottom;r++) for (let c=rect.left;c<rect.right;c++) {
       model.grid[r]?.[c]?.cell.setAttribute("data-table-selected","");
     }
-    hint.textContent = "已选 " + (rect.bottom-rect.top) + " 行 × " + (rect.right-rect.left) + " 列 · 点击另一角调整范围";
+    hint.textContent = "已选 " + (rect.bottom-rect.top) + " 行 × " + (rect.right-rect.left) + " 列" + (extendOnClick ? " · 点击另一角调整范围" : " · 可复制到另一张表格");
   }
 
   function keep(cell) {
-    if (press || selectedTables.length) return;
+    if (press) return;
     if (active === cell || (anchor && (!cell || tableOf(anchor) === tableOf(cell)))) return;
     if (anchor && tableOf(anchor) !== tableOf(cell)) anchor = end = null;
     active = cell;
@@ -143,14 +137,16 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
 
   function reset() {
     endPress();
+    dismissMenu();
     suppressClick = false;
     active = anchor = end = null;
-    setTableRange(null,null);
+    extendOnClick = false;
     paint();
   }
 
-  function select(cell) {
+  function select(cell,clickToExtend = true) {
     active = anchor = end = cell;
+    extendOnClick = clickToExtend;
     doc().getSelection()?.removeAllRanges();
     paint();
   }
@@ -226,16 +222,6 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
   }
 
   function copiedBlock() {
-    if (selectedTables.length) {
-      const html = selectedTables.map(table => {
-        const copy = table.cloneNode(true);
-        copy.removeAttribute("data-note-table-picked");
-        return copy.outerHTML;
-      }).join("");
-      const text = selectedTables.map(table => Array.from(table.rows,row =>
-        Array.from(row.cells,cell => quote(cell.innerText)).join("\t")).join("\n")).join("\n\n");
-      return {html,text};
-    }
     const table = tableOf(active);
     if (!table) return null;
     const model = layout(table);
@@ -286,11 +272,13 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
       })]);
       report("已复制所选表格区域。");
     } catch {
-      report(selectedTables.length ? "浏览器未授权系统剪贴板，请通过浏览器的复制菜单重试。" : "已复制到笔记剪贴板，可点「粘贴区域」继续编辑。");
+      report("已复制到笔记剪贴板，可点「粘贴区域」继续编辑。");
     }
   }
 
-  function readBlock(table,text,explicit) {
+  function readBlock(data, explicit) {
+    const html = data.html ? clean(data.html) : null;
+    const table = html?.querySelector("table");
     if (table) {
       const model = layout(table);
       return model.rows.map((_,r) => Array.from({length:model.width},(_,c) => {
@@ -298,19 +286,14 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
         return box?.r === r && box.c === c ? {html:box.cell.innerHTML} : {text:""};
       }));
     }
-    if (!text || (!explicit && !text.includes("\t"))) return null;
-    return textTable(text).map(row => row.map(text => ({text})));
+    if (!data.text || (!explicit && !data.text.includes("\t"))) return null;
+    return textTable(data.text).map(row => row.map(text => ({text})));
   }
 
   function pasteBlock(data, explicit = false) {
     const table = tableOf(active);
     if (!table) return false;
-    const tables = data.html ? tablesIn(clean(data.html)) : [];
-    if (tables.length > 1) {
-      report("请把光标放在表格外，再粘贴多张表格。");
-      return true;
-    }
-    const incoming = readBlock(tables[0],data.text,explicit);
+    const incoming = readBlock(data,explicit);
     if (!incoming?.length) return false;
     const width = Math.max(...incoming.map(row => row.length));
     let model = layout(table);
@@ -371,84 +354,87 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
   }
 
   tools.addEventListener("mousedown",event => { if (event.target.closest("button")) event.preventDefault(); });
-  tools.addEventListener("click",event => {
-    const name = event.target.closest("button")?.dataset.tableAction;
+  function runAction(name) {
     if (!name || !active) return;
     if (name === "select") {
-      if (selectedTables.length) { setTableRange(null,null); setCaret(active); paint(); }
-      else if (anchor) { anchor = end = null; setCaret(active); paint(); }
+      if (anchor) { anchor = end = null; setCaret(active); paint(); }
       else select(active);
-    } else if (name === "copy") void copyButton();
+    } else if (name === "copy") {
+      if (!anchor) select(active);
+      void copyButton();
+    }
     else if (name === "paste") void pasteButton();
     else structural(name);
-  });
-  function setTableRange(first,last) {
-    const tables = first && last && first !== last ? tablesIn(root) : [];
-    const start = tables.indexOf(first);
-    const endIndex = tables.indexOf(last);
-    selectedTables = start < 0 || endIndex < 0 ? [] : tables.slice(Math.min(start,endIndex),Math.max(start,endIndex)+1);
-    root.classList.toggle("note-table-range-dragging",Boolean(press && selectedTables.length));
   }
-
+  tools.addEventListener("click",event => runAction(event.target.closest("button")?.dataset.tableAction));
   function endPress(event) {
     if (!press || (event && event.pointerId !== press.id)) return;
     clearTimeout(press.timer);
-    const {held} = press;
+    const {dragging,held} = press;
     press = undefined;
-    root.classList.remove("note-table-range-dragging");
-    if (selectedTables.length || held) {
-      if (active) setCaret(active);
-      paint();
-    }
+    root.classList.remove("note-table-dragging");
+    if (event?.type === "pointerup" && (dragging || held)) setCaret(active);
+    if (dragging || held) paint();
   }
 
   root.addEventListener("pointerdown",event => {
+    const cell = getCell(event.target);
     if (!event.isPrimary || event.button !== 0) return;
     endPress();
     suppressClick = false;
-    const cell = getCell(event.target);
-    const table = event.target.closest?.("table");
-    if (selectedTables.length) {
-      setTableRange(null,null);
-      paint();
-    }
-    if (!table || !root.contains(table)) return;
-    press = {id:event.pointerId,x:event.clientX,y:event.clientY,cell,table,held:false};
-    if (event.pointerType === "touch" && cell) {
-      press.timer = setTimeout(() => {
-        press.held = true;
-        suppressClick = true;
-        select(cell);
-      },450);
-    }
+    if (!cell) return;
+    const state = {id:event.pointerId,x:event.clientX,y:event.clientY,cell,held:false,dragging:false};
+    if (event.pointerType === "touch") state.timer = setTimeout(() => {
+      state.held = true;
+      suppressClick = true;
+      select(cell);
+    },450);
+    press = state;
   });
   root.addEventListener("pointermove",event => {
     if (press?.id !== event.pointerId) return;
-    if (!selectedTables.length && Math.hypot(event.clientX-press.x,event.clientY-press.y)<=8) return;
+    if (!press.dragging && Math.hypot(event.clientX-press.x,event.clientY-press.y)<=8) return;
     clearTimeout(press.timer);
-    const target = doc().elementFromPoint(event.clientX,event.clientY);
-    const table = target?.closest("table");
-    if (press.held) {
-      const cell = getCell(target);
-      if (cell && table === press.table && cell !== end) { end = cell; paint(); }
-      return;
-    }
-    if (!table || !root.contains(table) || table === press.lastTable) return;
-    press.lastTable = table;
-    if (table === press.table && !selectedTables.length) {
+    if (!press.held && event.pointerType === "touch") return;
+    const cell = getCell(doc().elementFromPoint(event.clientX,event.clientY));
+    if (!cell || tableOf(cell) !== tableOf(press.cell)) return;
+    if (!press.held && cell === press.cell) {
       if (anchor) { anchor = end = null; paint(); }
+      press.dragging = false;
+      suppressClick = false;
+      root.classList.remove("note-table-dragging");
       return;
     }
-    active = press.cell ?? press.table.rows[0]?.cells[0] ?? null;
-    anchor = end = null;
-    setTableRange(press.table,table);
-    suppressClick = Boolean(selectedTables.length);
-    paint();
+    if (!press.dragging) {
+      press.dragging = true;
+      suppressClick = true;
+      root.classList.add("note-table-dragging");
+      active = anchor = press.cell;
+      extendOnClick = false;
+    }
+    if (cell !== end) { end = cell; paint(); }
   });
   for (const event of ["pointerup","pointercancel","pointerleave"]) root.addEventListener(event,endPress);
 
+  function dismissMenu() {
+    closeMenu?.();
+    closeMenu = undefined;
+  }
+
   root.addEventListener("contextmenu",event => {
-    if (press?.held && getCell(event.target)) event.preventDefault();
+    const cell = getCell(event.target);
+    if (!cell) return;
+    if (press?.held) { event.preventDefault(); return; }
+    dismissMenu();
+    if (!cell.hasAttribute("data-table-selected")) anchor = end = null;
+    active = cell;
+    paint();
+    const actions = Array.from(tools.querySelectorAll("[data-table-action]"),button => ({
+      label:button.textContent,
+      destructive:button.dataset.tableAction.startsWith("delete-") || button.dataset.tableAction === "clear-cell",
+      action:() => runAction(button.dataset.tableAction)
+    }));
+    closeMenu = offerContextActions(event,[...actions,...extraContextActions(event.target)],"编辑表格");
   });
   root.addEventListener("click",event => {
     const cell = getCell(event.target);
@@ -457,7 +443,7 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
       event.preventDefault();
       return;
     }
-    if (anchor && event.detail < 2 && cell && tableOf(cell) === tableOf(anchor)) {
+    if (anchor && extendOnClick && event.detail < 2 && cell && tableOf(cell) === tableOf(anchor)) {
       event.preventDefault();
       doc().getSelection()?.removeAllRanges();
       end = cell;
@@ -469,7 +455,7 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
     } else keep(cell);
   });
   root.addEventListener("keydown",event => {
-    if (!anchor && !selectedTables.length) return;
+    if (!anchor) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c") {
       event.preventDefault();
       void copyButton();
@@ -479,13 +465,12 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
       event.preventDefault();
       event.stopPropagation();
       anchor = end = null;
-      setTableRange(null,null);
       setCaret(active);
       paint();
       return;
     }
     const steps = {ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
-    if (!anchor || !event.shiftKey || !steps[event.key]) return;
+    if (!event.shiftKey || !steps[event.key]) return;
     const model = layout(tableOf(anchor));
     const box = model.cells.get(end);
     if (!box) return;
@@ -495,7 +480,7 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste}) {
   });
   root.addEventListener("copy",copy);
 
-  return {keep,reset,hasSelection:() => Boolean(anchor),
+  return {keep,reset,dismissMenu,hasSelection:() => Boolean(anchor),
     paste(event) {
       const clip = event.clipboardData;
       return Boolean(clip && pasteBlock({html:clip.getData("text/html"),text:clip.getData("text/plain")},Boolean(anchor)));

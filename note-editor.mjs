@@ -1,9 +1,9 @@
 import { allowedImages, webUrl } from "./library-core.mjs";
 import { cleanNote, clearImageUrls, imageBlock, mountImages, noteText, plainNote, taskBlock } from "./note-document.mjs?v=notebook-1";
 
-import { highlightInk, isTextHighlight, offerMarkRemoval } from "./mark-menu.mjs";
+import { highlightInk, isTextHighlight, offerMarkRemoval } from "./mark-menu.mjs?v=table-context-1";
 import { diagramBlock } from "./note-diagram.mjs";
-import { connectNoteTable } from "./note-table.mjs?v=cross-table-selection-1";
+import { connectNoteTable } from "./note-table.mjs?v=note-table-context-1";
 import { connectDiagramEditor } from "./note-diagram-editor.mjs";
 
 const byId = id => document.getElementById(id);
@@ -44,6 +44,10 @@ export function connectNoteEditor({
   const tables = connectNoteTable({
     root,tools:tableTools,changed,report:message,
     clean:html => cleanNote(html,assets,true),
+    extraContextActions(target) {
+      const remove = highlightRemoval(target);
+      return remove ? [{label:"删除高亮",action:remove,destructive:true}] : [];
+    },
     afterPaste:() => mountImages(root,assets,imageUrls)
   });
 
@@ -158,19 +162,25 @@ export function connectNoteEditor({
       changed();
     }
   });
-  root.addEventListener("contextmenu",event => {
-    let mark = event.target;
+  function highlightRemoval(target) {
+    let mark = target;
     while (mark && mark !== root && !isTextHighlight(mark)) mark = mark.parentElement;
     if (!mark || mark === root) return;
-    offerMarkRemoval(event,() => {
+    return () => {
       mark.replaceWith(...mark.childNodes);
       changed();
-    },"删除高亮");
+    };
+  }
+  root.addEventListener("contextmenu",event => {
+    if (event.defaultPrevented) return;
+    const remove = highlightRemoval(event.target);
+    if (remove) offerMarkRemoval(event,remove,"删除高亮");
   });
   function selectionChange() {
     if (!panel.hidden && isActive()) track();
   }
   function followDocument() {
+    tables.dismissMenu();
     selectionDocument?.removeEventListener("selectionchange",selectionChange);
     selectionDocument = root.ownerDocument;
     diagrams.followDocument(selectionDocument);
