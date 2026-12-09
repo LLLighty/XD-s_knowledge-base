@@ -3,7 +3,7 @@ import { cleanNote, clearImageUrls, imageBlock, mountImages, noteText, plainNote
 
 import { highlightInk, isTextHighlight, offerMarkRemoval } from "./mark-menu.mjs?v=table-context-1";
 import { diagramBlock } from "./note-diagram.mjs";
-import { connectNoteTable } from "./note-table.mjs?v=note-table-context-1";
+import { connectNoteTable } from "./note-table.mjs?v=table-delete-selection-1";
 import { connectDiagramEditor } from "./note-diagram-editor.mjs";
 
 const byId = id => document.getElementById(id);

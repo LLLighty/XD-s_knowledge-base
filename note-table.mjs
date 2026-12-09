@@ -124,7 +124,7 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste,ext
     for (let r=rect.top;r<rect.bottom;r++) for (let c=rect.left;c<rect.right;c++) {
       model.grid[r]?.[c]?.cell.setAttribute("data-table-selected","");
     }
-    hint.textContent = "已选 " + (rect.bottom-rect.top) + " 行 × " + (rect.right-rect.left) + " 列" + (extendOnClick ? " · 点击另一角调整范围" : " · 可复制到另一张表格");
+    hint.textContent = "已选 " + (rect.bottom-rect.top) + " 行 × " + (rect.right-rect.left) + " 列 · Delete 清空" + (extendOnClick ? " · 点击另一角调整范围" : "");
   }
 
   function keep(cell) {
@@ -167,6 +167,28 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste,ext
     if (active) setCaret(active);
     paint();
     changed();
+  }
+
+  function clearCell(cell) {
+    cell.replaceChildren(doc().createElement("br"));
+  }
+
+  function clearSelection() {
+    const table = tableOf(active);
+    if (!table) return false;
+    const model = layout(table);
+    const rect = bounds(model);
+    if (!rect) return false;
+    const cells = new Set();
+    for (let r=rect.top;r<rect.bottom;r++) for (let c=rect.left;c<rect.right;c++) {
+      const box = model.grid[r]?.[c];
+      if (box) cells.add(box.cell);
+    }
+    for (const cell of cells) clearCell(cell);
+    setCaret(active);
+    changed();
+    report("已清空 " + cells.size + " 个单元格。");
+    return true;
   }
 
   function structural(name) {
@@ -216,7 +238,7 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste,ext
       cell.remove();
       blank(row);
     } else {
-      cell.replaceChildren(doc().createElement("br"));
+      clearCell(cell);
     }
     finish(table,r,c);
   }
@@ -421,6 +443,25 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste,ext
     closeMenu = undefined;
   }
 
+  function selectedText(cell) {
+    const selection = doc().getSelection();
+    if (!selection?.rangeCount || selection.isCollapsed) return null;
+    const range = selection.getRangeAt(0);
+    return cell.contains(range.commonAncestorContainer) ? range.cloneRange() : null;
+  }
+
+  function deleteSelectedText(cell,range) {
+    if (!root.contains(cell) || range.collapsed || !cell.contains(range.commonAncestorContainer)) return;
+    root.focus({preventScroll:true});
+    const selection = doc().getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    if (!doc().execCommand("delete")) {
+      range.deleteContents();
+      changed();
+    }
+  }
+
   root.addEventListener("contextmenu",event => {
     const cell = getCell(event.target);
     if (!cell) return;
@@ -434,6 +475,11 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste,ext
       destructive:button.dataset.tableAction.startsWith("delete-") || button.dataset.tableAction === "clear-cell",
       action:() => runAction(button.dataset.tableAction)
     }));
+    if (anchor) actions.unshift({label:"清空选中单元格",destructive:true,action:clearSelection});
+    else {
+      const range = selectedText(cell);
+      if (range) actions.unshift({label:"删除选中文字",destructive:true,action:() => deleteSelectedText(cell,range)});
+    }
     closeMenu = offerContextActions(event,[...actions,...extraContextActions(event.target)],"编辑表格");
   });
   root.addEventListener("click",event => {
@@ -455,7 +501,11 @@ export function connectNoteTable({root,tools,changed,report,clean,afterPaste,ext
     } else keep(cell);
   });
   root.addEventListener("keydown",event => {
-    if (!anchor) return;
+    if (!anchor || event.isComposing) return;
+    if (event.key === "Delete" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && clearSelection()) {
+      event.preventDefault();
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c") {
       event.preventDefault();
       void copyButton();
