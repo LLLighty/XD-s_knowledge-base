@@ -131,3 +131,15 @@ dialog{width:min(520px,calc(100% - 24px));padding:22px;border:1px solid var(--li
 
 #settings-dialog .settings-toggle{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;cursor:pointer}
 #settings-dialog .settings-toggle input{width:1.125rem;height:1.125rem;margin:0;accent-color:#285546}
+
+#settings-dialog .settings-item+.settings-item{margin-top:8px}
+.home-cover.has-custom-background .cover-photo{width:100%}
+#cover-dialog{width:min(740px,calc(100% - 24px))}
+.cover-preview{margin:12px 0 6px;border-radius:8px;overflow:hidden;background:#e7eee8}
+.cover-preview canvas{display:block;width:100%;height:auto;cursor:grab;touch-action:none}
+.cover-preview canvas:active{cursor:grabbing}
+.cover-crop-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#cover-dialog input[type=range],#theme-dialog input[type=range]{padding:0;accent-color:var(--green)}
+#theme-dialog output,#cover-dialog output{font-variant-numeric:tabular-nums;color:var(--muted);float:right}
+.theme-swatch{height:38px;border-radius:7px;border:1px solid var(--line);margin-bottom:10px}
+@media(max-width:520px){.cover-crop-controls{grid-template-columns:1fr}}

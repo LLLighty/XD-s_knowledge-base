@@ -58,7 +58,7 @@ function checkSchedule() {
 }
 
 function hasOpenEditor() {
-  return Boolean(document.querySelector("#icon-dialog[open], #batch-entry-dialog[open], #document-reader[open], #entry-dialog[open], #module-dialog[open], #tab-dialog[open], #snapshot-dialog[open], #annotation-dialog[open], #confirm-dialog[open]"));
+  return Boolean(document.querySelector("#cover-dialog[open], #theme-dialog[open], #icon-dialog[open], #batch-entry-dialog[open], #document-reader[open], #entry-dialog[open], #module-dialog[open], #tab-dialog[open], #snapshot-dialog[open], #annotation-dialog[open], #confirm-dialog[open]"));
 }
 
 function confirmed(choice) {

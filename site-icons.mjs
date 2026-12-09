@@ -1,5 +1,6 @@
 import { offerContextAction } from "./mark-menu.mjs?v=settings-menu-1";
 
+import { applyTheme, connectTheme, validTheme } from "./site-theme.mjs";
 import { connectEmojiField } from "./emoji-picker.mjs";
 
 const settingsKey = "covered-snow:appearance-icons";
@@ -25,12 +26,22 @@ function readAppearance() {
 }
 
 function writeAppearance(values) {
-  if (values.hideStudyProgress === true ||
+  if (values.hideStudyProgress === true || validTheme(values.theme) || Boolean(values.coverTitle) ||
       Object.keys(defaults).some(key => displayEmoji(values[key],"") || savedName(values,key))) {
     localStorage.setItem(settingsKey,JSON.stringify(values));
   } else {
     localStorage.removeItem(settingsKey);
   }
+}
+
+export function coverTitle() {
+  const value = readAppearance().coverTitle;
+  return typeof value === "string" ? value.slice(0,90) : "";
+}
+
+export function saveCoverTitle(title) {
+  writeAppearance({...readAppearance(),coverTitle:title.trim().slice(0,90)});
+  apply();
 }
 
 export function showsStudyProgress() {
@@ -75,13 +86,14 @@ function apply() {
   }
   for (const label of document.querySelectorAll("[data-appearance-name]")) {
     const key = label.dataset.appearanceName;
-    label.textContent = savedName(values,key) || defaultNames[key];
+    label.textContent = key === "cover" ? coverTitle() || savedName(values,"site") || defaultNames.site : savedName(values,key) || defaultNames[key];
   }
   const name = savedName(values,"site") || defaultNames.site;
   if (document.getElementById("site-title")) document.title = name;
   const wordmark = document.querySelector(".wordmark");
   if (wordmark) wordmark.title = name;
   setFavicon(displayEmoji(values.site,defaults.site));
+  applyTheme(values.theme);
   const progress = document.getElementById("show-study-progress");
   if (progress) progress.checked = values.hideStudyProgress !== true;
   window.dispatchEvent(new Event("library-appearance-changed"));
@@ -169,5 +181,9 @@ function connectSettings() {
 
 apply();
 connectSettings();
+connectTheme({
+  read:() => { const theme = readAppearance().theme; return validTheme(theme) ? theme : null; },
+  save:theme => { writeAppearance({...readAppearance(),theme}); apply(); }
+});
 window.addEventListener("library-sync-restored",apply);
 window.addEventListener("storage",event => { if (event.key === settingsKey || event.key === null) apply(); });

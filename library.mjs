@@ -9,8 +9,9 @@ import { isAutomaticTitle, readLinkTitle } from "./link-title.mjs";
 import { createDocumentReader } from "./document-reader.mjs?v=picture-notes-1";
 import { cleanNote, clearImageUrls, noteText, renderNote } from "./note-document.mjs?v=notebook-1";
 import { offerContextAction, offerMarkRemoval } from "./mark-menu.mjs?v=settings-menu-1";
-import { appearanceName, displayEmoji, showsStudyProgress, validateEmoji } from "./site-icons.mjs?v=home-progress-1";
+import { appearanceName, coverTitle, displayEmoji, saveCoverTitle, showsStudyProgress, validateEmoji } from "./site-icons.mjs?v=appearance-1";
 import { connectEmojiField } from "./emoji-picker.mjs";
+import { connectCover, coverAssetId } from "./site-cover.mjs";
 import { connectBatchEntry } from "./batch-entry.mjs";
 
 const legacyLesson = location.hash.match(/^#lesson-\d{1,2}$/);
@@ -100,8 +101,17 @@ let storageReady = false;
 
 function findModule(id) { return all.modules.find(item => item.id === id); }
 
+const homeCover = connectCover({
+  save:asset => storage.saveEntries([asset]),
+  remove:() => storage.deleteEntry(coverAssetId),
+  readTitle:coverTitle,saveTitle:saveCoverTitle
+});
+
 async function refresh() {
-  [all.modules, all.entries] = await Promise.all([storage.records("modules"), storage.records("entries")]);
+  const [modules,entries] = await Promise.all([storage.records("modules"),storage.records("entries")]);
+  homeCover.render(entries.find(item => item.id === coverAssetId));
+  all.modules = modules;
+  all.entries = entries.filter(item => item.id !== coverAssetId);
   all.modules = orderedModules(all.modules);
   all.entries.sort((a,b) => b.updated - a.updated);
   const selected = findModule(filter.module);

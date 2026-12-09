@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172b29"><title id="site-title">XD’s knowledge base</title>
-<link rel="stylesheet" href="library.css?v=home-progress-1"><link rel="stylesheet" href="note-editor.css?v=table-edit-1"><link rel="stylesheet" href="document-reader.css?v=picture-notes-1"><script type="module" src="library.mjs?v=home-progress-1"></script>
+<link rel="stylesheet" href="library.css?v=appearance-1"><link rel="stylesheet" href="note-editor.css?v=table-edit-1"><link rel="stylesheet" href="document-reader.css?v=picture-notes-1"><script type="module" src="library.mjs?v=appearance-1"></script>
 </head><body>
 <div class="workspace">
   <aside class="sidebar">
@@ -27,7 +27,7 @@
     <div class="content">
       <section id="home-cover" class="home-cover" aria-labelledby="cover-title">
         <img class="cover-photo" src="images/covered-snow.jpg" width="1280" height="1706" alt="">
-        <h2 id="cover-title" class="cover-title" data-appearance-name="site">XD’s knowledge base</h2>
+        <h2 id="cover-title" class="cover-title" data-appearance-name="cover">XD’s knowledge base</h2>
       </section>
       <div class="study-progress-grid" id="study-progress-grid" hidden>
       <section class="study-progress" id="study-progress" aria-labelledby="study-progress-title">
@@ -115,8 +115,39 @@
   <button id="icon-settings" class="secondary settings-item" type="button">
     <strong>图标设置</strong><span>更改网站和侧栏入口的名称、Emoji</span>
   </button>
+  <button id="cover-settings" class="secondary settings-item" type="button"><strong>首页封面</strong><span>编辑标题、替换和裁剪背景图片</span></button>
+  <button id="theme-settings" class="secondary settings-item" type="button"><strong>主题色</strong><span>用 HSL 调整网站配色</span></button>
   <label class="settings-toggle"><input id="show-study-progress" type="checkbox" checked> 首页显示日语学习进度</label>
   <p id="settings-error" class="error" role="alert"></p>
+</dialog>
+
+<dialog id="cover-dialog" aria-labelledby="cover-dialog-title">
+<form>
+  <div class="dialog-header"><h2 id="cover-dialog-title">编辑首页封面</h2><button type="button" class="icon close" aria-label="关闭">×</button></div>
+  <label>封面标题<input name="title" maxlength="90" placeholder="留空时使用网站名称"></label>
+  <label>背景图片<input type="file" name="picture" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>
+  <div class="cover-preview"><canvas width="864" height="240" aria-label="背景裁剪预览"></canvas></div>
+  <p class="help">拖动图片调整构图，也可以使用下方滑块。</p>
+  <div class="cover-crop-controls">
+    <label>缩放 <output for="cover-zoom">100%</output><input type="range" id="cover-zoom" name="zoom" min="100" max="300" value="100"></label>
+    <label>水平位置<input type="range" name="x" min="-100" max="100" value="0"></label>
+    <label>垂直位置<input type="range" name="y" min="-100" max="100" value="0"></label>
+  </div>
+  <p class="error" role="alert"></p>
+  <div class="dialog-footer"><button type="button" class="secondary" data-cover-default>恢复默认背景</button><button type="submit" class="primary">应用封面</button></div>
+</form>
+</dialog>
+
+<dialog id="theme-dialog" aria-labelledby="theme-dialog-title">
+<form>
+  <div class="dialog-header"><h2 id="theme-dialog-title">主题色</h2><button type="button" class="icon close" aria-label="关闭">×</button></div>
+  <div class="theme-swatch" aria-label="主题色预览"></div>
+  <label>色相 H <output for="theme-h"></output><input type="range" id="theme-h" min="0" max="360"></label>
+  <label>饱和度 S <output for="theme-s"></output><input type="range" id="theme-s" min="0" max="100"></label>
+  <label>亮度 L <output for="theme-l"></output><input type="range" id="theme-l" min="0" max="100"></label>
+  <p class="error" role="alert"></p>
+  <div class="dialog-footer"><button type="button" class="secondary" data-theme-reset>恢复默认</button><button type="submit" class="primary">保存主题</button></div>
+</form>
 </dialog>
 
 <dialog id="icon-dialog" aria-labelledby="icon-dialog-title">
@@ -258,5 +289,5 @@
     </div>
   </section>
 </dialog>
-<script type="module" src="sync-ui.mjs?v=settings-menu-1"></script>
+<script type="module" src="sync-ui.mjs?v=appearance-1"></script>
 </body></html>
