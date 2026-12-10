@@ -1,5 +1,5 @@
 import { volumes as standardVolumes, units as standardUnits, lessons as standardLessons, mediaFor, afeiLessonMedia, parseBilibili } from "./course.mjs?v=afei-parts-2";
-import { minnaLessons, minnaMediaFor } from "./minna-course.mjs?v=two-textbooks-1";
+import { minnaLessons, minnaMediaFor } from "./minna-course.mjs?v=zhou-lessons-1";
 import { getBook, putBook, openPdf, findLessonPages, makeDemo, colors, exportMarkedPdf } from "./pdf.mjs?v=two-textbooks-1";
 import { offerMarkRemoval } from "./mark-menu.mjs";
 import { connectLessonNotes } from "./lesson-notes.mjs?v=table-delete-selection-1";
@@ -208,6 +208,7 @@ function renderMedia() {
     actions.append(externalLink("打开出版社音频",item.href));
   } else if (item) {
     if (item.author) panel.append(create("p", item.author));
+    if (item.notice) panel.append(create("p",item.notice,"help"));
     const video = create("iframe");
     const open = externalLink("在 B 站打开", videoLink(item));
     function playPart(part) {
@@ -227,9 +228,9 @@ function renderMedia() {
     const supplements = item.supplements ?? (item.supplement ? [item.supplement] : []);
     if (supplements.length) {
       const parts = create("div", "", "grammar-parts");
-      parts.setAttribute("aria-label", "语法视频分集");
+      parts.setAttribute("aria-label", titles[tab] + "分集");
       const choices = [
-        { page: item.page, cid: item.cid, label: "本课语法" },
+        item.label ? item : {...item,label:"本课" + titles[tab]},
         ...supplements
       ];
       for (const part of choices) {
