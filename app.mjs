@@ -1,5 +1,5 @@
 import { volumes as standardVolumes, units as standardUnits, lessons as standardLessons, mediaFor, afeiLessonMedia, parseBilibili } from "./course.mjs?v=afei-parts-2";
-import { minnaLessons, minnaMediaFor } from "./minna-course.mjs?v=zhou-lessons-1";
+import { minnaLessons, minnaMediaFor } from "./minna-course.mjs?v=minna-questions-1";
 import { getBook, putBook, openPdf, findLessonPages, makeDemo, colors, exportMarkedPdf } from "./pdf.mjs?v=two-textbooks-1";
 import { offerMarkRemoval } from "./mark-menu.mjs";
 import { connectLessonNotes } from "./lesson-notes.mjs?v=table-delete-selection-1";
@@ -174,7 +174,7 @@ function videoLink(item) {
 }
 
 function renderMedia() {
-  const titles = { vocabulary: "单词", grammar: "语法", shadow: "视频跟读", listen: minna ? "课本练习音频" : "同步练习音频", answer: minna ? "练习讲解" : "同步练习答案讲解" };
+  const titles = { vocabulary: "单词", grammar: "语法", questions: "问题", shadow: "视频跟读", listen: minna ? "课本练习音频" : "同步练习音频", answer: minna ? "练习讲解" : "同步练习答案讲解" };
   const heading = (lesson ? "第 " + lesson + " 课" : "入门单元") + " · " + titles[tab];
   const panel = el("media");
   panel.replaceChildren(create("h3", heading));
@@ -645,6 +645,7 @@ if (minna) {
   el("course-publisher").textContent = "查看外研社教材与配套资源";
   document.querySelector('[data-tab="listen"]').textContent = "课本练习音频";
   document.querySelector('[data-tab="answer"]').textContent = "练习讲解";
+  document.querySelector('[data-tab="questions"]').hidden = false;
 }
 loadRoute();
 window.addEventListener("pageshow", event => {
